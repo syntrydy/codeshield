@@ -41,7 +41,7 @@ Per-specialist breakdowns on recall and precision enable targeted prompt tuning.
 
 ## CI integration
 
-`buildspec/test.yml` runs a fast subset (3 PRs) on every push. A nightly job runs the full suite and posts results to LangSmith. PRs cannot merge to `main` if they cause >5% recall drop or >10% false positive rate increase vs. the last green run.
+No evaluation runs on a push, and none blocks a merge. `buildspec/eval-nightly.yml` defines a nightly job, but the runner doesn't work at this revision. See [Evaluation](../README.md#evaluation) in the main README.
 
 ## Populating the dataset
 
