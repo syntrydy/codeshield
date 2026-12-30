@@ -41,6 +41,8 @@ The run uses the prompts in this repository, not the LangSmith Hub, so a result 
 
 A ratio with nothing to measure is `null`, never 0 or 1. A review is incomplete if it crashed, if a specialist failed, or if there was no verdict or model output. Incomplete reviews are left out of the metrics, counted separately, and make the run fail.
 
+**A match is about position, not meaning.** A finding about another problem on the same lines counts as found. Read the titles in the report before you trust a score.
+
 **Not detected:** a specialist whose answer can't be parsed returns an empty list, which looks like a clean review. The saved report lists every finding and the files that were read, to help spot this.
 
 ## Adding an example

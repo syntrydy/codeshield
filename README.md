@@ -8,14 +8,13 @@ A GitHub App receives a pull request, a planner decides which specialists should
 
 ## Status
 
-Independent project, built in April 2026. The code is public. **I don't claim any review accuracy**, and I haven't confirmed that a hosted version is running.
+Independent project, built in April 2026. The code is public. In its first complete evaluation it found 5 of 14 known issues, so treat it as an experiment. I haven't confirmed that a hosted version is running.
 
 | Area | State at this revision |
 |---|---|
 | Webhook, planner, specialists, Check Runs, dashboard | Implemented |
 | Backend tests | 158 pass without real credentials |
-| Evaluation runner | Works. Tested with a scripted model |
-| Evaluation results | None published yet. See [Evaluation](#evaluation) |
+| Evaluation | 15 of 15 examples scored, 5 of 14 known issues found. See [Results](#results) |
 
 ## The problem
 
@@ -125,7 +124,29 @@ You need an `OPENAI_API_KEY` in your environment or in `.env`. Each run calls th
 
 A review that didn't fully run is reported as incomplete and fails the run. It never counts as a result.
 
-**No results are published yet.** An earlier file recorded two missed issues, but that runner never gave the models the code to review, so I removed it. [The evaluation notes](evals/README.md#earlier-results) explain what went wrong.
+### Results
+
+One run on 30 December 2026, with GPT-4o and GPT-4o mini. The [full report](evals/results.json) lists every finding.
+
+| | Result |
+|---|---|
+| Reviews completed | 15 of 15 |
+| Known issues found | 5 of 14 (36%) |
+| Correct verdicts | 11 of 15 (73%) |
+| Findings that match no label | 25 of 31 |
+| False alarms on the clean example | 0 |
+| Median time per review | 20 seconds |
+| Estimated cost of the run | $0.36 |
+
+**CodeShield is not reliable enough to approve a change on its own.** It approved code with a cross-site scripting hole and code with a null dereference.
+
+I also read every finding by hand:
+
+- One of the five matches is luck. In the N+1 query example, a finding about SQL injection pointed at the right line for the wrong reason.
+- In five other examples, a specialist described the right issue, but with the wrong line or too low a severity. The file tool doesn't show line numbers, which may explain the line errors.
+- Answers change between runs. The security specialist reported the SQL injection in one trial and missed it in others.
+
+These are 15 short examples and one run, so the figures don't predict results on real pull requests. An earlier results file was invalid, and [the evaluation notes](evals/README.md#earlier-results) explain why.
 
 ## CI and infrastructure
 
@@ -141,7 +162,7 @@ Applying this creates billable AWS resources, and the nightly evaluation calls t
 
 ## Known limitations
 
-- No accuracy figure exists yet, and 15 short examples can't predict results on real pull requests.
+- It misses most of the known issues in its own evaluation, and most findings match no label.
 - The `get_diff` tool receives file metadata instead of a diff, because GitHub's contents endpoint doesn't return diffs. Specialists rely on the full file instead.
 - The worker marks a run complete before the last GitHub update, so a completed run doesn't prove that the check appeared.
 - Model output is parsed from text. An unreadable answer becomes an empty list of findings.
@@ -149,9 +170,10 @@ Applying this creates billable AWS resources, and the nightly evaluation calls t
 
 ## What I would do next
 
-1. Publish a complete evaluation run, then repeat it to measure how much results vary.
-2. Report failed and skipped specialists separately from clean ones.
-3. Compare four specialists with a single reviewer at equal cost.
+1. Show line numbers to the specialists, then measure again.
+2. Repeat each run to measure how much results vary.
+3. Report failed and skipped specialists separately from clean ones.
+4. Compare four specialists with a single reviewer at equal cost.
 
 ## Project structure
 
