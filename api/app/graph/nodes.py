@@ -380,7 +380,7 @@ def aggregator_node(state: ReviewState) -> dict[str, Any]:
     )
     _t0 = time.perf_counter()
 
-    verdict = verdict_for(findings)
+    verdict = verdict_for(findings, state.get("dismissed_findings") or [])
     system_template = get_prompt("aggregator")
     system = system_template.format(
         findings=json.dumps(findings),

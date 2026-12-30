@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Any
 
 Finding = dict[str, Any]
@@ -16,12 +17,16 @@ def _severity_rank(finding: Finding) -> int:
     return _SEVERITIES.index(severity) if severity in _SEVERITIES else 0
 
 
-def verdict_for(findings: list[Finding]) -> str:
-    """The verdict follows from the worst finding, so it can't contradict the list."""
+def verdict_for(findings: list[Finding], dismissed: Sequence[Finding] = ()) -> str:
+    """The verdict follows from the worst finding, so it can't contradict the list.
+
+    A change is never approved while a dismissed serious finding awaits confirmation.
+    """
     worst = max((_severity_rank(f) for f in findings), default=0)
     if worst >= _SEVERITIES.index("high"):
         return "request_changes"
-    return "comment" if worst == _SEVERITIES.index("medium") else "approve"
+    unconfirmed = any(f.get("needs_confirmation") for f in dismissed)
+    return "comment" if worst == _SEVERITIES.index("medium") or unconfirmed else "approve"
 
 
 def needs_own_check(finding: Finding) -> bool:
@@ -129,9 +134,9 @@ def dismiss_after_check(finding: Finding, reason: str) -> Finding:
 
 _NOTES = {
     "en": ("Please confirm", "The verifier thinks the code already handles these. It can be wrong, "
-           "and they don't affect the verdict."),
+           "so the change is not approved until a person has looked."),
     "fr": ("À confirmer", "Le vérificateur pense que le code traite déjà ces points. Il peut se tromper, "
-           "et ils ne changent pas le verdict."),
+           "donc la modification n'est pas approuvée avant qu'une personne ait regardé."),
 }
 
 

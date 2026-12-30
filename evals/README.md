@@ -67,7 +67,7 @@ negative_findings:            # notes for a person reading the results, not scor
 expected_verdict: request_changes   # approve | comment | request_changes
 ```
 
-The verdict is computed from the worst finding: `request_changes` for a critical or high issue, `comment` for medium, `approve` otherwise. The tests check this, the line numbers, and that no code comment gives the answer away.
+The expected verdict follows from the worst label: `request_changes` for a critical or high issue, `comment` for medium, `approve` otherwise. The tests check this, the line numbers, and that no code comment gives the answer away.
 
 ## Earlier results
 

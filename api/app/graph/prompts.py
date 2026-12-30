@@ -432,7 +432,8 @@ Respond with a JSON object only (no markdown fences):
 }}
 
 The user message gives the verdict, computed from the worst finding: `request_changes` for
-critical or high, `comment` for medium, `approve` otherwise. The summary must agree with it.
+critical or high, `comment` for medium, `approve` otherwise. It can be `comment` without a
+medium finding, when a dismissed one awaits confirmation. The summary must agree with it.
 
 Technical terms stay in English even when locale is fr.\
 """,

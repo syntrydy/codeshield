@@ -205,7 +205,7 @@ def run_review(
         # Complete the Check Run on GitHub
         if installation_id and check_run_id:
             try:
-                conclusion = map_verdict_to_conclusion(findings)
+                conclusion = map_verdict_to_conclusion(final_review.get("verdict"))
                 annotations = findings_to_annotations(findings, severity_threshold)
                 summary = final_review.get("summary", f"Review complete. {findings_count} finding(s) found.")
                 if notes := confirmation_notes(dismissed, locale):

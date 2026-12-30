@@ -132,13 +132,17 @@ def test_findings_to_annotations_skips_no_file() -> None:
     assert findings_to_annotations(findings, severity_threshold="low") == []
 
 
-def test_map_verdict_critical() -> None:
-    assert map_verdict_to_conclusion([{"severity": "critical"}]) == "action_required"
+def test_map_verdict_request_changes() -> None:
+    assert map_verdict_to_conclusion("request_changes") == "action_required"
 
 
-def test_map_verdict_medium() -> None:
-    assert map_verdict_to_conclusion([{"severity": "medium"}]) == "neutral"
+def test_map_verdict_comment() -> None:
+    assert map_verdict_to_conclusion("comment") == "neutral"
 
 
-def test_map_verdict_no_findings() -> None:
-    assert map_verdict_to_conclusion([]) == "success"
+def test_map_verdict_approve() -> None:
+    assert map_verdict_to_conclusion("approve") == "success"
+
+
+def test_a_missing_verdict_is_never_a_success() -> None:
+    assert map_verdict_to_conclusion(None) == "neutral"

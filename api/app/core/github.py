@@ -201,11 +201,13 @@ def findings_to_annotations(
     return annotations
 
 
-def map_verdict_to_conclusion(findings: list[dict[str, Any]]) -> str:
-    """Map the worst finding severity to a GitHub Check Run conclusion."""
-    severities = {f.get("severity", "info") for f in findings}
-    if "critical" in severities or "high" in severities:
-        return "action_required"
-    if "medium" in severities:
-        return "neutral"
-    return "success"
+_VERDICT_TO_CONCLUSION = {
+    "request_changes": "action_required",
+    "comment": "neutral",
+    "approve": "success",
+}
+
+
+def map_verdict_to_conclusion(verdict: str | None) -> str:
+    """Map a review verdict to a GitHub Check Run conclusion. Without a verdict, stay neutral."""
+    return _VERDICT_TO_CONCLUSION.get(verdict or "", "neutral")

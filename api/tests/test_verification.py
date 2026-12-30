@@ -218,6 +218,15 @@ def test_the_verdict_follows_the_worst_finding(severities: list[str], verdict: s
     assert verdict_for([_finding("A", s) for s in severities]) == verdict
 
 
+@pytest.mark.parametrize(("kept", "dismissed", "verdict"), [
+    ([], "high", "comment"), (["low"], "critical", "comment"), ([], "medium", "approve"),
+    (["high"], "high", "request_changes"),
+])
+def test_a_dismissed_serious_finding_prevents_approval(kept: list[str], dismissed: str, verdict: str) -> None:
+    flagged = dismiss_after_check(_finding("B", dismissed), "Line 9 checks it.")
+    assert verdict_for([_finding("A", s) for s in kept], [flagged]) == verdict
+
+
 @pytest.mark.parametrize(("severity", "shown"), [("medium", False), ("high", True), ("critical", True)])
 def test_a_dismissed_serious_finding_stays_visible(severity: str, shown: bool) -> None:
     notes = confirmation_notes([dismiss_after_check(_finding("Path", severity), "Line 9 checks it.")], "en")
