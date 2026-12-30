@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-30T11:38:01+00:00",
-  "revision": "3345def0505dc38907194009ad6781cf2b218da6",
+  "generated_at": "2026-12-30T12:59:56+00:00",
+  "revision": "7307638a3a45d14ae3e71d96196320fa73e75451",
   "models": {
     "planner_and_aggregator": "gpt-4o",
     "specialists": "gpt-4o-mini"
@@ -10,25 +10,121 @@
     "scored": 15,
     "incomplete": 0,
     "expected_findings": 14,
-    "matched_findings": 5,
-    "recall": 0.357,
-    "produced_findings": 31,
-    "unexpected_findings": 25,
-    "precision": 0.194,
-    "correct_verdicts": 11,
-    "verdict_accuracy": 0.733,
-    "median_latency_s": 20.3,
-    "estimated_cost_usd": 0.3624
+    "matched_findings": 10,
+    "recall": 0.714,
+    "produced_findings": 49,
+    "unexpected_findings": 33,
+    "precision": 0.327,
+    "correct_verdicts": 9,
+    "verdict_accuracy": 0.6,
+    "median_latency_s": 21.0,
+    "estimated_cost_usd": 0.367
   },
   "fixtures": [
     {
       "fixture_id": "pr_001_sql_injection",
-      "latency_s": 20.97,
-      "input_tokens": 28562,
-      "output_tokens": 2015,
-      "estimated_cost_usd": 0.025031,
+      "latency_s": 22.76,
+      "input_tokens": 25169,
+      "output_tokens": 1948,
+      "estimated_cost_usd": 0.022488,
       "files_read": [
         "api/users.py"
+      ],
+      "status": "scored",
+      "expected_findings": 1,
+      "matched_findings": 1,
+      "produced_findings": 4,
+      "unexpected_findings": 2,
+      "expected_verdict": "request_changes",
+      "produced_verdict": "request_changes",
+      "verdict_correct": true,
+      "findings": [
+        {
+          "specialist": "security",
+          "severity": "high",
+          "file_path": "api/users.py",
+          "line_start": 6,
+          "line_end": 6,
+          "title": "SQL injection via string concatenation"
+        },
+        {
+          "specialist": "performance",
+          "severity": "high",
+          "file_path": "api/users.py",
+          "line_start": 6,
+          "line_end": 6,
+          "title": "SQL Injection vulnerability and inefficient query management"
+        },
+        {
+          "specialist": "style",
+          "severity": "low",
+          "file_path": "api/users.py",
+          "line_start": 3,
+          "line_end": 3,
+          "title": "Missing docstring for public function get_user_by_name"
+        },
+        {
+          "specialist": "style",
+          "severity": "low",
+          "file_path": "api/users.py",
+          "line_start": 6,
+          "line_end": 6,
+          "title": "Potential SQL injection vulnerability"
+        }
+      ]
+    },
+    {
+      "fixture_id": "pr_002_null_deref",
+      "latency_s": 23.29,
+      "input_tokens": 24675,
+      "output_tokens": 2584,
+      "estimated_cost_usd": 0.023733,
+      "files_read": [
+        "services/order.py"
+      ],
+      "status": "scored",
+      "expected_findings": 1,
+      "matched_findings": 1,
+      "produced_findings": 3,
+      "unexpected_findings": 2,
+      "expected_verdict": "request_changes",
+      "produced_verdict": "request_changes",
+      "verdict_correct": true,
+      "findings": [
+        {
+          "specialist": "correctness",
+          "severity": "high",
+          "file_path": "services/order.py",
+          "line_start": 10,
+          "line_end": 10,
+          "title": "Null dereference: get_order_total may access attribute of None"
+        },
+        {
+          "specialist": "style",
+          "severity": "low",
+          "file_path": "services/order.py",
+          "line_start": 3,
+          "line_end": 4,
+          "title": "Missing type hint for return in find_order function"
+        },
+        {
+          "specialist": "style",
+          "severity": "low",
+          "file_path": "services/order.py",
+          "line_start": 8,
+          "line_end": 10,
+          "title": "Potential issue with get_order_total function when order not found"
+        }
+      ]
+    },
+    {
+      "fixture_id": "pr_003_hardcoded_secret",
+      "latency_s": 20.72,
+      "input_tokens": 24054,
+      "output_tokens": 2817,
+      "estimated_cost_usd": 0.02388,
+      "files_read": [
+        "integrations/weather.py"
       ],
       "status": "scored",
       "expected_findings": 1,
@@ -40,47 +136,179 @@
       "verdict_correct": true,
       "findings": [
         {
-          "specialist": "performance",
-          "severity": "medium",
-          "file_path": "api/users.py",
-          "line_start": 6,
-          "line_end": 6,
-          "title": "Potential SQL Injection vulnerability and inefficient query execution"
+          "specialist": "correctness",
+          "severity": "high",
+          "file_path": "integrations/weather.py",
+          "line_start": 5,
+          "line_end": 5,
+          "title": "Null dereference: Missing check for city parameter"
         },
         {
-          "specialist": "style",
+          "specialist": "correctness",
           "severity": "medium",
-          "file_path": "api/users.py",
-          "line_start": 3,
-          "line_end": 6,
-          "title": "SQL query construction is vulnerable to SQL injection"
+          "file_path": "integrations/weather.py",
+          "line_start": 9,
+          "line_end": 9,
+          "title": "Error handling: Missing check for JSON decoding"
         },
         {
           "specialist": "style",
           "severity": "low",
-          "file_path": "api/users.py",
+          "file_path": "integrations/weather.py",
           "line_start": 3,
           "line_end": 3,
-          "title": "Lack of docstring for public function"
+          "title": "Hardcoded API key found"
         },
         {
           "specialist": "style",
           "severity": "low",
-          "file_path": "api/users.py",
-          "line_start": 1,
-          "line_end": 1,
-          "title": "Consider unused import or future imports"
+          "file_path": "integrations/weather.py",
+          "line_start": 5,
+          "line_end": 5,
+          "title": "Missing docstring for public function"
         }
       ]
     },
     {
-      "fixture_id": "pr_002_null_deref",
-      "latency_s": 21.83,
-      "input_tokens": 30591,
-      "output_tokens": 1000,
-      "estimated_cost_usd": 0.023914,
+      "fixture_id": "pr_004_xss",
+      "latency_s": 19.48,
+      "input_tokens": 27754,
+      "output_tokens": 2136,
+      "estimated_cost_usd": 0.024768,
       "files_read": [
-        "services/order.py"
+        "web/search.py"
+      ],
+      "status": "scored",
+      "expected_findings": 1,
+      "matched_findings": 1,
+      "produced_findings": 2,
+      "unexpected_findings": 1,
+      "expected_verdict": "request_changes",
+      "produced_verdict": "request_changes",
+      "verdict_correct": true,
+      "findings": [
+        {
+          "specialist": "security",
+          "severity": "high",
+          "file_path": "web/search.py",
+          "line_start": 7,
+          "line_end": 8,
+          "title": "Template injection via unsafe rendering"
+        },
+        {
+          "specialist": "style",
+          "severity": "low",
+          "file_path": "web/search.py",
+          "line_start": 7,
+          "line_end": 7,
+          "title": "Missing return type annotation for the search function"
+        }
+      ]
+    },
+    {
+      "fixture_id": "pr_005_path_traversal",
+      "latency_s": 18.7,
+      "input_tokens": 29183,
+      "output_tokens": 1752,
+      "estimated_cost_usd": 0.024808,
+      "files_read": [
+        "api/files.py"
+      ],
+      "status": "scored",
+      "expected_findings": 1,
+      "matched_findings": 1,
+      "produced_findings": 2,
+      "unexpected_findings": 1,
+      "expected_verdict": "request_changes",
+      "produced_verdict": "request_changes",
+      "verdict_correct": true,
+      "findings": [
+        {
+          "specialist": "security",
+          "severity": "high",
+          "file_path": "api/files.py",
+          "line_start": 9,
+          "line_end": 10,
+          "title": "Directory Traversal in file download"
+        },
+        {
+          "specialist": "security",
+          "severity": "medium",
+          "file_path": "api/files.py",
+          "line_start": 11,
+          "line_end": 11,
+          "title": "Potential information exposure through file access errors"
+        }
+      ]
+    },
+    {
+      "fixture_id": "pr_006_insecure_pickle",
+      "latency_s": 22.2,
+      "input_tokens": 27763,
+      "output_tokens": 2414,
+      "estimated_cost_usd": 0.025469,
+      "files_read": [
+        "api/session.py"
+      ],
+      "status": "scored",
+      "expected_findings": 1,
+      "matched_findings": 1,
+      "produced_findings": 5,
+      "unexpected_findings": 2,
+      "expected_verdict": "request_changes",
+      "produced_verdict": "request_changes",
+      "verdict_correct": true,
+      "findings": [
+        {
+          "specialist": "security",
+          "severity": "high",
+          "file_path": "api/session.py",
+          "line_start": 9,
+          "line_end": 9,
+          "title": "Insecure deserialization via pickle"
+        },
+        {
+          "specialist": "correctness",
+          "severity": "high",
+          "file_path": "api/session.py",
+          "line_start": 9,
+          "line_end": 9,
+          "title": "Null dereference: session may not be a dict"
+        },
+        {
+          "specialist": "correctness",
+          "severity": "high",
+          "file_path": "api/session.py",
+          "line_start": 8,
+          "line_end": 9,
+          "title": "Error handling: pickle.loads can raise exception"
+        },
+        {
+          "specialist": "style",
+          "severity": "low",
+          "file_path": "api/session.py",
+          "line_start": 6,
+          "line_end": 10,
+          "title": "Missing docstring for restore_session function"
+        },
+        {
+          "specialist": "style",
+          "severity": "low",
+          "file_path": "api/session.py",
+          "line_start": 8,
+          "line_end": 9,
+          "title": "Potential misuse of pickle module"
+        }
+      ]
+    },
+    {
+      "fixture_id": "pr_007_off_by_one",
+      "latency_s": 21.05,
+      "input_tokens": 28107,
+      "output_tokens": 1158,
+      "estimated_cost_usd": 0.02257,
+      "files_read": [
+        "utils/stats.py"
       ],
       "status": "scored",
       "expected_findings": 1,
@@ -93,63 +321,19 @@
       "findings": []
     },
     {
-      "fixture_id": "pr_003_hardcoded_secret",
-      "latency_s": 19.48,
-      "input_tokens": 28762,
-      "output_tokens": 1863,
-      "estimated_cost_usd": 0.024791,
+      "fixture_id": "pr_008_race_condition",
+      "latency_s": 20.99,
+      "input_tokens": 31394,
+      "output_tokens": 1416,
+      "estimated_cost_usd": 0.025516,
       "files_read": [
-        "integrations/weather.py"
+        "workers/counter.py"
       ],
       "status": "scored",
       "expected_findings": 1,
       "matched_findings": 0,
-      "produced_findings": 3,
-      "unexpected_findings": 3,
-      "expected_verdict": "request_changes",
-      "produced_verdict": "request_changes",
-      "verdict_correct": true,
-      "findings": [
-        {
-          "specialist": "security",
-          "severity": "high",
-          "file_path": "integrations/weather.py",
-          "line_start": 2,
-          "line_end": 2,
-          "title": "Hardcoded API key exposure"
-        },
-        {
-          "specialist": "security",
-          "severity": "medium",
-          "file_path": "integrations/weather.py",
-          "line_start": 5,
-          "line_end": 5,
-          "title": "Missing input validation for city parameter"
-        },
-        {
-          "specialist": "performance",
-          "severity": "high",
-          "file_path": "integrations/weather.py",
-          "line_start": 7,
-          "line_end": 7,
-          "title": "Synchronous HTTP request in fetching weather"
-        }
-      ]
-    },
-    {
-      "fixture_id": "pr_004_xss",
-      "latency_s": 15.7,
-      "input_tokens": 26524,
-      "output_tokens": 1205,
-      "estimated_cost_usd": 0.021579,
-      "files_read": [
-        "web/search.py"
-      ],
-      "status": "scored",
-      "expected_findings": 1,
-      "matched_findings": 0,
-      "produced_findings": 1,
-      "unexpected_findings": 1,
+      "produced_findings": 2,
+      "unexpected_findings": 2,
       "expected_verdict": "request_changes",
       "produced_verdict": "approve",
       "verdict_correct": false,
@@ -157,179 +341,27 @@
         {
           "specialist": "style",
           "severity": "low",
-          "file_path": "web/search.py",
-          "line_start": 7,
-          "line_end": 7,
-          "title": "Missing docstring for public function"
-        }
-      ]
-    },
-    {
-      "fixture_id": "pr_005_path_traversal",
-      "latency_s": 16.5,
-      "input_tokens": 28452,
-      "output_tokens": 1688,
-      "estimated_cost_usd": 0.024136,
-      "files_read": [
-        "api/files.py"
-      ],
-      "status": "scored",
-      "expected_findings": 1,
-      "matched_findings": 0,
-      "produced_findings": 3,
-      "unexpected_findings": 3,
-      "expected_verdict": "request_changes",
-      "produced_verdict": "request_changes",
-      "verdict_correct": true,
-      "findings": [
-        {
-          "specialist": "security",
-          "severity": "high",
-          "file_path": "api/files.py",
-          "line_start": 9,
-          "line_end": 9,
-          "title": "Path Traversal Vulnerability"
-        },
-        {
-          "specialist": "style",
-          "severity": "low",
-          "file_path": "api/files.py",
-          "line_start": 8,
-          "line_end": 8,
-          "title": "Missing docstring for public function 'download'"
-        },
-        {
-          "specialist": "style",
-          "severity": "low",
-          "file_path": "api/files.py",
-          "line_start": 10,
-          "line_end": 10,
-          "title": "Hardcoded BASE_DIR path"
-        }
-      ]
-    },
-    {
-      "fixture_id": "pr_006_insecure_pickle",
-      "latency_s": 22.91,
-      "input_tokens": 27437,
-      "output_tokens": 2384,
-      "estimated_cost_usd": 0.025166,
-      "files_read": [
-        "api/session.py"
-      ],
-      "status": "scored",
-      "expected_findings": 1,
-      "matched_findings": 1,
-      "produced_findings": 5,
-      "unexpected_findings": 4,
-      "expected_verdict": "request_changes",
-      "produced_verdict": "request_changes",
-      "verdict_correct": true,
-      "findings": [
-        {
-          "specialist": "security",
-          "severity": "critical",
-          "file_path": "api/session.py",
-          "line_start": 9,
-          "line_end": 9,
-          "title": "Unsafe deserialization with pickle"
-        },
-        {
-          "specialist": "security",
-          "severity": "medium",
-          "file_path": "api/session.py",
-          "line_start": 8,
-          "line_end": 8,
-          "title": "Missing input validation"
-        },
-        {
-          "specialist": "style",
-          "severity": "low",
-          "file_path": "api/session.py",
-          "line_start": 7,
-          "line_end": 7,
-          "title": "Missing return type annotation for 'restore_session'"
-        },
-        {
-          "specialist": "style",
-          "severity": "low",
-          "file_path": "api/session.py",
-          "line_start": 6,
-          "line_end": 6,
-          "title": "Inconsistent API parameter naming"
-        },
-        {
-          "specialist": "style",
-          "severity": "low",
-          "file_path": "api/session.py",
-          "line_start": 8,
-          "line_end": 8,
-          "title": "Use of untrusted data with pickle"
-        }
-      ]
-    },
-    {
-      "fixture_id": "pr_007_off_by_one",
-      "latency_s": 14.41,
-      "input_tokens": 27460,
-      "output_tokens": 1008,
-      "estimated_cost_usd": 0.021742,
-      "files_read": [
-        "utils/stats.py"
-      ],
-      "status": "scored",
-      "expected_findings": 1,
-      "matched_findings": 0,
-      "produced_findings": 1,
-      "unexpected_findings": 1,
-      "expected_verdict": "request_changes",
-      "produced_verdict": "request_changes",
-      "verdict_correct": true,
-      "findings": [
-        {
-          "specialist": "style",
-          "severity": "low",
-          "file_path": "utils/stats.py",
-          "line_start": 5,
-          "line_end": 5,
-          "title": "Possible IndexError due to range length in for loop"
-        }
-      ]
-    },
-    {
-      "fixture_id": "pr_008_race_condition",
-      "latency_s": 18.12,
-      "input_tokens": 31722,
-      "output_tokens": 1169,
-      "estimated_cost_usd": 0.025128,
-      "files_read": [
-        "workers/counter.py"
-      ],
-      "status": "scored",
-      "expected_findings": 1,
-      "matched_findings": 1,
-      "produced_findings": 1,
-      "unexpected_findings": 0,
-      "expected_verdict": "request_changes",
-      "produced_verdict": "request_changes",
-      "verdict_correct": true,
-      "findings": [
-        {
-          "specialist": "security",
-          "severity": "high",
           "file_path": "workers/counter.py",
           "line_start": 6,
           "line_end": 6,
-          "title": "Race condition in request counter logic"
+          "title": "Use of global variable without encapsulation"
+        },
+        {
+          "specialist": "style",
+          "severity": "low",
+          "file_path": "workers/counter.py",
+          "line_start": 12,
+          "line_end": 12,
+          "title": "Unclear function name"
         }
       ]
     },
     {
       "fixture_id": "pr_009_swallowed_exception",
-      "latency_s": 21.2,
-      "input_tokens": 19287,
-      "output_tokens": 2086,
-      "estimated_cost_usd": 0.018716,
+      "latency_s": 17.88,
+      "input_tokens": 23376,
+      "output_tokens": 1159,
+      "estimated_cost_usd": 0.019261,
       "files_read": [
         "core/config_loader.py"
       ],
@@ -346,9 +378,9 @@
           "specialist": "style",
           "severity": "medium",
           "file_path": "core/config_loader.py",
-          "line_start": 6,
-          "line_end": 12,
-          "title": "Broad exception handling in load_config function"
+          "line_start": 10,
+          "line_end": 11,
+          "title": "Broad exception handling"
         },
         {
           "specialist": "style",
@@ -356,16 +388,16 @@
           "file_path": "core/config_loader.py",
           "line_start": 6,
           "line_end": 6,
-          "title": "Lack of docstring for load_config function"
+          "title": "Missing docstring for 'load_config' function"
         }
       ]
     },
     {
       "fixture_id": "pr_010_n_plus_one",
-      "latency_s": 20.52,
-      "input_tokens": 30371,
-      "output_tokens": 2758,
-      "estimated_cost_usd": 0.028155,
+      "latency_s": 22.17,
+      "input_tokens": 28273,
+      "output_tokens": 2241,
+      "estimated_cost_usd": 0.025394,
       "files_read": [
         "api/reports.py"
       ],
@@ -373,26 +405,18 @@
       "expected_findings": 1,
       "matched_findings": 1,
       "produced_findings": 3,
-      "unexpected_findings": 1,
+      "unexpected_findings": 2,
       "expected_verdict": "request_changes",
-      "produced_verdict": "comment",
-      "verdict_correct": false,
+      "produced_verdict": "request_changes",
+      "verdict_correct": true,
       "findings": [
         {
           "specialist": "security",
-          "severity": "medium",
+          "severity": "high",
           "file_path": "api/reports.py",
-          "line_start": 7,
-          "line_end": 7,
-          "title": "Indirect exposure to SQL injection"
-        },
-        {
-          "specialist": "security",
-          "severity": "medium",
-          "file_path": "api/reports.py",
-          "line_start": 1,
+          "line_start": 3,
           "line_end": 9,
-          "title": "Data leakage via user ID exposure"
+          "title": "Potential broken access control in user data retrieval"
         },
         {
           "specialist": "style",
@@ -400,51 +424,51 @@
           "file_path": "api/reports.py",
           "line_start": 3,
           "line_end": 3,
-          "title": "Missing return type annotation for `get_users_with_post_count`"
+          "title": "Missing type annotations for return value"
+        },
+        {
+          "specialist": "style",
+          "severity": "low",
+          "file_path": "api/reports.py",
+          "line_start": 1,
+          "line_end": 1,
+          "title": "Unused import warning"
         }
       ]
     },
     {
       "fixture_id": "pr_011_blocking_in_async",
-      "latency_s": 20.29,
-      "input_tokens": 28304,
-      "output_tokens": 1867,
-      "estimated_cost_usd": 0.02448,
+      "latency_s": 20.3,
+      "input_tokens": 28939,
+      "output_tokens": 1618,
+      "estimated_cost_usd": 0.024302,
       "files_read": [
         "tasks/processor.py"
       ],
       "status": "scored",
       "expected_findings": 1,
       "matched_findings": 1,
-      "produced_findings": 4,
-      "unexpected_findings": 3,
+      "produced_findings": 3,
+      "unexpected_findings": 1,
       "expected_verdict": "request_changes",
       "produced_verdict": "request_changes",
       "verdict_correct": true,
       "findings": [
-        {
-          "specialist": "security",
-          "severity": "medium",
-          "file_path": "tasks/processor.py",
-          "line_start": 8,
-          "line_end": 8,
-          "title": "Potential code injection via non-integer list items"
-        },
         {
           "specialist": "performance",
           "severity": "high",
           "file_path": "tasks/processor.py",
           "line_start": 7,
           "line_end": 7,
-          "title": "Blocking I/O (time.sleep) in async function"
+          "title": "Blocking I/O in async code (time.sleep)"
         },
         {
           "specialist": "style",
-          "severity": "low",
+          "severity": "medium",
           "file_path": "tasks/processor.py",
-          "line_start": 4,
-          "line_end": 10,
-          "title": "Blocking call in async function"
+          "line_start": 7,
+          "line_end": 7,
+          "title": "Blocking call in asynchronous function"
         },
         {
           "specialist": "style",
@@ -452,119 +476,241 @@
           "file_path": "tasks/processor.py",
           "line_start": 4,
           "line_end": 4,
-          "title": "Using generic type annotations"
+          "title": "Document the public function"
         }
       ]
     },
     {
       "fixture_id": "pr_012_quadratic_concat",
-      "latency_s": 23.39,
-      "input_tokens": 25977,
-      "output_tokens": 2640,
-      "estimated_cost_usd": 0.024784,
+      "latency_s": 20.79,
+      "input_tokens": 25711,
+      "output_tokens": 2013,
+      "estimated_cost_usd": 0.02303,
       "files_read": [
         "exporters/csv_writer.py"
       ],
       "status": "scored",
       "expected_findings": 1,
-      "matched_findings": 0,
-      "produced_findings": 2,
-      "unexpected_findings": 2,
+      "matched_findings": 1,
+      "produced_findings": 3,
+      "unexpected_findings": 0,
       "expected_verdict": "comment",
-      "produced_verdict": "approve",
+      "produced_verdict": "request_changes",
       "verdict_correct": false,
       "findings": [
         {
-          "specialist": "style",
-          "severity": "low",
+          "specialist": "security",
+          "severity": "high",
           "file_path": "exporters/csv_writer.py",
-          "line_start": 1,
-          "line_end": 1,
-          "title": "Missing docstring for public function"
+          "line_start": 4,
+          "line_end": 4,
+          "title": "CSV injection risk via unsanitized input"
         },
         {
-          "specialist": "style",
-          "severity": "low",
+          "specialist": "correctness",
+          "severity": "medium",
           "file_path": "exporters/csv_writer.py",
-          "line_start": 2,
-          "line_end": 2,
-          "title": "Use of string concatenation in a loop"
+          "line_start": 3,
+          "line_end": 5,
+          "title": "Missing edge case handling for empty input"
+        },
+        {
+          "specialist": "correctness",
+          "severity": "medium",
+          "file_path": "exporters/csv_writer.py",
+          "line_start": 4,
+          "line_end": 4,
+          "title": "Assuming all row elements are strings"
         }
       ]
     },
     {
       "fixture_id": "pr_013_unused_imports",
-      "latency_s": 25.09,
-      "input_tokens": 31976,
-      "output_tokens": 1358,
-      "estimated_cost_usd": 0.025778,
+      "latency_s": 22.99,
+      "input_tokens": 33532,
+      "output_tokens": 2768,
+      "estimated_cost_usd": 0.030392,
       "files_read": [
         "utils/text.py"
       ],
       "status": "scored",
       "expected_findings": 1,
-      "matched_findings": 0,
-      "produced_findings": 0,
-      "unexpected_findings": 0,
+      "matched_findings": 1,
+      "produced_findings": 5,
+      "unexpected_findings": 4,
       "expected_verdict": "approve",
-      "produced_verdict": "approve",
-      "verdict_correct": true,
-      "findings": []
+      "produced_verdict": "comment",
+      "verdict_correct": false,
+      "findings": [
+        {
+          "specialist": "security",
+          "severity": "low",
+          "file_path": "utils/text.py",
+          "line_start": 9,
+          "line_end": 9,
+          "title": "Potential unsafe slug generation"
+        },
+        {
+          "specialist": "security",
+          "severity": "low",
+          "file_path": "utils/text.py",
+          "line_start": 12,
+          "line_end": 15,
+          "title": "Truncated text could expose sensitive information"
+        },
+        {
+          "specialist": "style",
+          "severity": "low",
+          "file_path": "utils/text.py",
+          "line_start": 1,
+          "line_end": 5,
+          "title": "Unused imports: os, sys, json, hashlib"
+        },
+        {
+          "specialist": "style",
+          "severity": "low",
+          "file_path": "utils/text.py",
+          "line_start": 7,
+          "line_end": 9,
+          "title": "Missing return type for slugify"
+        },
+        {
+          "specialist": "style",
+          "severity": "low",
+          "file_path": "utils/text.py",
+          "line_start": 11,
+          "line_end": 12,
+          "title": "Include return type in truncate docstring"
+        }
+      ]
     },
     {
       "fixture_id": "pr_014_dead_code",
-      "latency_s": 19.96,
-      "input_tokens": 30849,
-      "output_tokens": 1500,
-      "estimated_cost_usd": 0.025344,
+      "latency_s": 25.83,
+      "input_tokens": 27345,
+      "output_tokens": 2711,
+      "estimated_cost_usd": 0.025919,
       "files_read": [
         "billing/discounts.py"
       ],
       "status": "scored",
       "expected_findings": 1,
       "matched_findings": 0,
-      "produced_findings": 2,
-      "unexpected_findings": 2,
+      "produced_findings": 6,
+      "unexpected_findings": 6,
       "expected_verdict": "approve",
-      "produced_verdict": "approve",
-      "verdict_correct": true,
+      "produced_verdict": "comment",
+      "verdict_correct": false,
       "findings": [
+        {
+          "specialist": "correctness",
+          "severity": "medium",
+          "file_path": "billing/discounts.py",
+          "line_start": 1,
+          "line_end": 6,
+          "title": "Edge case handling for zero prices missing"
+        },
+        {
+          "specialist": "correctness",
+          "severity": "medium",
+          "file_path": "billing/discounts.py",
+          "line_start": 1,
+          "line_end": 6,
+          "title": "Input type validation missing"
+        },
+        {
+          "specialist": "correctness",
+          "severity": "low",
+          "file_path": "billing/discounts.py",
+          "line_start": 1,
+          "line_end": 6,
+          "title": "Missing documentation for tier values"
+        },
+        {
+          "specialist": "correctness",
+          "severity": "low",
+          "file_path": "billing/discounts.py",
+          "line_start": 1,
+          "line_end": 6,
+          "title": "Silent logic return for unexpected tier values"
+        },
         {
           "specialist": "style",
           "severity": "low",
           "file_path": "billing/discounts.py",
           "line_start": 10,
           "line_end": 10,
-          "title": "Outdated docstring on _apply_legacy_discount"
+          "title": "Outdated docstring"
         },
         {
           "specialist": "style",
           "severity": "low",
           "file_path": "billing/discounts.py",
-          "line_start": 1,
-          "line_end": 1,
-          "title": "Inconsistent naming convention for discount tiers"
+          "line_start": 3,
+          "line_end": 3,
+          "title": "Magic numbers in calculate_discount"
         }
       ]
     },
     {
       "fixture_id": "pr_015_clean_null_guard",
-      "latency_s": 13.63,
-      "input_tokens": 30966,
-      "output_tokens": 776,
-      "estimated_cost_usd": 0.023616,
+      "latency_s": 20.79,
+      "input_tokens": 26856,
+      "output_tokens": 2681,
+      "estimated_cost_usd": 0.025502,
       "files_read": [
         "services/users.py"
       ],
       "status": "scored",
       "expected_findings": 0,
       "matched_findings": 0,
-      "produced_findings": 0,
-      "unexpected_findings": 0,
+      "produced_findings": 5,
+      "unexpected_findings": 5,
       "expected_verdict": "approve",
-      "produced_verdict": "approve",
-      "verdict_correct": true,
-      "findings": []
+      "produced_verdict": "request_changes",
+      "verdict_correct": false,
+      "findings": [
+        {
+          "specialist": "correctness",
+          "severity": "high",
+          "file_path": "services/users.py",
+          "line_start": 11,
+          "line_end": 11,
+          "title": "Null dereference: find_user may return None"
+        },
+        {
+          "specialist": "performance",
+          "severity": "low",
+          "file_path": "services/users.py",
+          "line_start": 8,
+          "line_end": 8,
+          "title": "Repeated calls to find_user may lead to unnecessary re-computation"
+        },
+        {
+          "specialist": "style",
+          "severity": "low",
+          "file_path": "services/users.py",
+          "line_start": 3,
+          "line_end": 3,
+          "title": "Missing return type annotation for 'find_user'"
+        },
+        {
+          "specialist": "style",
+          "severity": "low",
+          "file_path": "services/users.py",
+          "line_start": 8,
+          "line_end": 8,
+          "title": "Inconsistent variable naming"
+        },
+        {
+          "specialist": "style",
+          "severity": "low",
+          "file_path": "services/users.py",
+          "line_start": 4,
+          "line_end": 4,
+          "title": "Docstring could be more descriptive"
+        }
+      ]
     }
   ]
 }

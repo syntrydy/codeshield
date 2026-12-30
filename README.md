@@ -8,13 +8,13 @@ A GitHub App receives a pull request, a planner decides which specialists should
 
 ## Status
 
-Independent project, built in April 2026. The code is public. In its first complete evaluation it found 5 of 14 known issues, so treat it as an experiment. I haven't confirmed that a hosted version is running.
+Independent project, built in April 2026. The code is public. In its latest evaluation it found 10 of 14 known issues but also blocked a correct change, so treat it as an experiment. I haven't confirmed that a hosted version is running.
 
 | Area | State at this revision |
 |---|---|
 | Webhook, planner, specialists, Check Runs, dashboard | Implemented |
 | Backend tests | 158 pass without real credentials |
-| Evaluation | 15 of 15 examples scored, 5 of 14 known issues found. See [Results](#results) |
+| Evaluation | 15 of 15 examples scored, 10 of 14 known issues found, 9 of 15 verdicts correct. See [Results](#results) |
 
 ## The problem
 
@@ -126,27 +126,27 @@ A review that didn't fully run is reported as incomplete and fails the run. It n
 
 ### Results
 
-One run on 30 December 2026, with GPT-4o and GPT-4o mini. The [full report](evals/results.json) lists every finding.
+Two runs on 30 December 2026, with GPT-4o and GPT-4o mini. Between them, I gave the specialists line numbers and a working diff tool. Prompts, labels and scoring stayed the same. The [latest report](evals/results.json) and the [first report](https://github.com/syntrydy/codeshield/blob/02ecc4a9dad06f6367c6dd1fcfba89e5e17f46dc/evals/results.json) list every finding.
 
-| | Result |
-|---|---|
-| Reviews completed | 15 of 15 |
-| Known issues found | 5 of 14 (36%) |
-| Correct verdicts | 11 of 15 (73%) |
-| Findings that match no label | 25 of 31 |
-| False alarms on the clean example | 0 |
-| Median time per review | 20 seconds |
-| Estimated cost of the run | $0.36 |
+| | First run | With line numbers and diffs |
+|---|---|---|
+| Reviews completed | 15 of 15 | 15 of 15 |
+| Known issues found | 5 of 14 (36%) | 10 of 14 (71%) |
+| Correct verdicts | 11 of 15 (73%) | 9 of 15 (60%) |
+| Findings that match no label | 25 of 31 | 33 of 49 |
+| Findings on the clean example | 0 | 5 |
+| Median time per review | 20 seconds | 21 seconds |
+| Estimated cost of the run | $0.36 | $0.37 |
 
-**CodeShield is not reliable enough to approve a change on its own.** It approved code with a cross-site scripting hole and code with a null dereference.
+**CodeShield is not reliable enough to approve or block a change on its own.** It now finds more, and it also raises more false alarms. In the latest run it asked for changes on the one correct example, reporting a null dereference that the code already guards against. It also approved an off-by-one error and a race condition.
 
 I also read every finding by hand:
 
-- One of the five matches is luck. In the N+1 query example, a finding about SQL injection pointed at the right line for the wrong reason.
-- In five other examples, a specialist described the right issue, but with the wrong line or too low a severity. The file tool doesn't show line numbers, which may explain the line errors.
-- Answers change between runs. The security specialist reported the SQL injection in one trial and missed it in others.
+- Two of the ten matches are luck, in the N+1 query and string concatenation examples. A finding about another problem pointed at the right lines. That leaves eight real matches, against four in the first run.
+- Right issue, wrong position is now rare. It happened in five examples in the first run. In the latest, one finding had the right line and too low a severity.
+- Answers change between runs. The race condition was found in the first run and missed in the second.
 
-These are 15 short examples and one run, so the figures don't predict results on real pull requests. An earlier results file was invalid, and [the evaluation notes](evals/README.md#earlier-results) explain why.
+These are 15 short examples and one run per version. Part of the difference may be chance, and the figures don't predict results on real pull requests. An earlier results file was invalid, and [the evaluation notes](evals/README.md#earlier-results) explain why.
 
 ## CI and infrastructure
 
@@ -162,15 +162,14 @@ Applying this creates billable AWS resources, and the nightly evaluation calls t
 
 ## Known limitations
 
-- It misses most of the known issues in its own evaluation, and most findings match no label.
-- The `get_diff` tool receives file metadata instead of a diff, because GitHub's contents endpoint doesn't return diffs. Specialists rely on the full file instead.
+- Most findings match no label, and it can block a correct change.
 - The worker marks a run complete before the last GitHub update, so a completed run doesn't prove that the check appeared.
 - Model output is parsed from text. An unreadable answer becomes an empty list of findings.
 - All CodeBuild projects share a role with `AdministratorAccess`, and Terraform applies automatically on `main`. Narrow both before using this in your own account.
 
 ## What I would do next
 
-1. Show line numbers to the specialists, then measure again.
+1. Reduce false alarms, starting with findings that the surrounding code already handles.
 2. Repeat each run to measure how much results vary.
 3. Report failed and skipped specialists separately from clean ones.
 4. Compare four specialists with a single reviewer at equal cost.

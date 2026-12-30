@@ -24,7 +24,7 @@ flowchart LR
 | File | Role |
 |---|---|
 | `run.py` | Runs the graph on each example and writes the report |
-| `github_stub.py` | Answers the agents' GitHub requests with the example's code |
+| `github_stub.py` | Answers the agents' GitHub requests with the example's code, as newly added files |
 | `scoring.py` | Compares findings with labels |
 | `dataset/` | The examples |
 
