@@ -65,10 +65,11 @@ The verdict follows the rules in the aggregator prompt: `request_changes` for a 
 
 ## Earlier results
 
-Until December 2026 this folder held [two saved results](https://github.com/syntrydy/codeshield/blob/076e644cb756a264bea07f2f0f0a782305326e22/evals/results.json), both recorded as missed issues. They don't measure review quality:
+Until December 2026 this folder held [two saved results](https://github.com/syntrydy/codeshield/blob/076e644cb756a264bea07f2f0f0a782305326e22/evals/results.json), both recorded as missed issues. They don't measure review quality. When they were saved, the specialists were still [placeholders](https://github.com/syntrydy/codeshield/blob/6603bae3162ca107b3b484f7adab195813dbaaa5/api/app/graph/nodes.py#L66-L102) that always returned no findings and an approval. No model was called, which is why the file shows zero tokens.
+
+The runner had two more faults that would have spoiled any later run:
 
 - The example pull requests don't exist on GitHub, and nothing served their code to the agents.
-- Both reviews lasted about 0.3 seconds and recorded no tokens.
-- The runner still scored them, with a precision of 1.0.
+- An empty review received a precision of 1.0.
 
 The labels had errors too. Two examples had a code comment that named the bug, and four expected a verdict that the prompt's own rules exclude. I corrected them before any new run.
