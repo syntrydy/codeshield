@@ -44,4 +44,4 @@ negative_findings:
       false positive — it is acceptable when all error cases produce the same safe
       default AND the exception is logged. The issue here is the missing log.
 
-expected_verdict: request_changes
+expected_verdict: comment

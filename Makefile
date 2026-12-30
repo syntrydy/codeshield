@@ -1,4 +1,4 @@
-.PHONY: up down logs test lint type-check eval web-dev web-build frontend-deploy db-push db-reset infra-setup infra-init infra-plan infra-apply secrets ecr-seed
+.PHONY: up down logs test lint type-check eval eval-full web-dev web-lint web-type-check web-build frontend-deploy db-push db-reset infra-setup infra-init infra-plan infra-apply secrets ecr-seed
 
 # ── Terraform state backend defaults (override on the command line if needed) ──
 TF_STATE_BUCKET ?= codeshield-tf-state
@@ -8,7 +8,7 @@ AWS_REGION      ?= us-east-1
 
 # ── Local dev stack ───────────────────────────────────────────────────────────
 
-# Bring up the full local stack (API + worker + Redis + Vite dev server)
+# Bring up the full local stack (API, Redis and the Vite dev server)
 up:
 	docker compose up --build -d
 
@@ -24,23 +24,24 @@ logs:
 
 # Run backend tests
 test:
-	cd api && uv run pytest -xvs
+	cd api && uv run pytest -q
 
 # Lint and format check (ruff)
 lint:
-	cd api && uv run ruff check .
+	cd api && uv run ruff check --config pyproject.toml . ../evals
 
 # Static type check (mypy)
 type-check:
 	cd api && uv run mypy app
+	cd api && MYPYPATH=.. uv run mypy --explicit-package-bases ../evals
 
-# Run the fast eval subset (3 fixtures — mirrors the CI gate)
+# Score the first 3 labeled examples. Calls the OpenAI API, which costs money.
 eval:
-	cd api && PYTHONPATH=../api uv run python -m evals.run --subset=fast
+	cd api && PYTHONPATH=.. uv run python -m evals.run $(or $(ARGS),--subset fast)
 
-# Run the full eval suite
+# Score all labeled examples
 eval-full:
-	cd api && PYTHONPATH=../api uv run python -m evals.run
+	cd api && PYTHONPATH=.. uv run python -m evals.run $(ARGS)
 
 # ── Frontend ──────────────────────────────────────────────────────────────────
 
@@ -48,9 +49,13 @@ eval-full:
 web-dev:
 	cd web && pnpm dev
 
+# Lint the frontend
+web-lint:
+	cd web && pnpm lint
+
 # Type-check the frontend
 web-type-check:
-	cd web && pnpm exec tsc --noEmit
+	cd web && pnpm exec tsc -b --noEmit
 
 # Production build
 web-build:

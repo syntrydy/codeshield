@@ -44,4 +44,4 @@ negative_findings:
       module is intended to grow — but in this case Path is also unused, so it
       should be flagged along with the others.
 
-expected_verdict: request_changes
+expected_verdict: approve

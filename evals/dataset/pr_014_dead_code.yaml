@@ -41,4 +41,4 @@ negative_findings:
       error is a style opinion, not a correctness bug — returning full price for
       unknown tiers is a valid default.
 
-expected_verdict: request_changes
+expected_verdict: approve

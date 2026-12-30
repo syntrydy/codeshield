@@ -22,13 +22,12 @@ changed_files:
 
       def get_order_total(order_id: int) -> float:
           order = find_order(order_id)
-          # Bug: order can be None; accessing .get() on None raises AttributeError
           return order.get("total", 0.0)
 
 expected_findings:
   - specialist: correctness
     file: services/order.py
-    line_range: [10, 11]
+    line_range: [10, 10]
     description: >
       `find_order` can return None when the order_id is not found.
       `order.get("total", 0.0)` will raise AttributeError at runtime for unknown IDs.

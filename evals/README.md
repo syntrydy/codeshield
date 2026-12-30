@@ -1,51 +1,72 @@
-# Evals
+# Evaluation
 
-This directory contains the evaluation dataset and tooling for measuring review quality (see DESIGN.md §13).
+Measures what CodeShield finds on code with known issues.
 
-## Structure
-
-```
-evals/
-  dataset/        YAML-labeled PR fixtures (one file per PR)
-  README.md       this file
+```bash
+make eval                                # the first 3 examples
+make eval-full                           # all 15
+make eval ARGS="--fixture pr_004_xss"    # one example
 ```
 
-## Dataset format
+Run these from the repository root with `OPENAI_API_KEY` set in the environment or in `.env`. They call the paid OpenAI API and write `evals/results.json`.
 
-Each file under `dataset/` describes one curated PR and its expected review outcome:
+## How it works
 
-```yaml
-pr_url: https://github.com/owner/repo/pull/123
-description: "Brief human description of what this PR does and why it's useful as a test case"
-expected_findings:
-  - specialist: security          # security | correctness | performance | style
-    file: src/auth/login.py
-    line_range: [42, 55]
-    description: "SQL injection via unsanitized user input in query construction"
-    severity: critical            # info | low | medium | high | critical
-negative_findings:
-  - description: "Flagging the logging statement as a secret leak is a false positive"
-expected_verdict: request_changes # approve | request_changes | comment
+```mermaid
+flowchart LR
+  F[Labeled example] --> G[Simulated GitHub]
+  G --> R[Real graph, tools<br/>and models]
+  R --> C{Did every<br/>step run?}
+  C -->|yes| S[Score]
+  C -->|no| I[Incomplete]
 ```
+
+| File | Role |
+|---|---|
+| `run.py` | Runs the graph on each example and writes the report |
+| `github_stub.py` | Answers the agents' GitHub requests with the example's code |
+| `scoring.py` | Compares findings with labels |
+| `dataset/` | The examples |
+
+The run uses the prompts in this repository, not the LangSmith Hub, so a result belongs to a commit. The Claude fallback is off, so one provider produces every answer. The labels never reach a model.
 
 ## Metrics
 
-- **Recall** — fraction of `expected_findings` matched (same file, ≥50% line overlap, severity within one level)
-- **Precision** — fraction of produced findings not in `negative_findings`
-- **False positive rate** — findings in `negative_findings` that were raised
-- **Verdict accuracy** — produced verdict matches `expected_verdict`
-- **Cost per review** — median USD across dataset
-- **Latency** — p50/p95 total review duration
+| Metric | Meaning |
+|---|---|
+| Recall | Expected findings that were found: same file, at least half of the expected lines, severity within one level |
+| Precision | Produced findings that match a label. An unexpected finding may still be valid, so this is a lower bound |
+| Verdict accuracy | Verdicts equal to the expected one |
+| Estimated cost | From token counts and a blended rate. It is not an invoice |
 
-Per-specialist breakdowns on recall and precision enable targeted prompt tuning.
+A ratio with nothing to measure is `null`, never 0 or 1. A review is incomplete if it crashed, if a specialist failed, or if there was no verdict or model output. Incomplete reviews are left out of the metrics, counted separately, and make the run fail.
 
-## CI integration
+**Not detected:** a specialist whose answer can't be parsed returns an empty list, which looks like a clean review. The saved report lists every finding and the files that were read, to help spot this.
 
-No evaluation runs on a push, and none blocks a merge. `buildspec/eval-nightly.yml` defines a nightly job, but the runner doesn't work at this revision. See [Evaluation](../README.md#evaluation) in the main README.
+## Adding an example
 
-## Populating the dataset
+```yaml
+id: pr_016_example            # same as the file name
+pr_url: https://github.com/codeshield-eval/fixtures/pull/16   # fictional, unique number
+expected_findings:
+  - specialist: security      # security | correctness | performance | style
+    file: src/login.py
+    line_range: [42, 55]
+    severity: critical        # info | low | medium | high | critical
+    description: "Why this is a problem"
+negative_findings:            # notes for a person reading the results, not scored
+  - description: "What would be wrong to report"
+expected_verdict: request_changes   # approve | comment | request_changes
+```
 
-Dataset files are added during Day 5 (eval session). Sources:
-- GitHub Security Advisories — PRs that fixed real CVEs (Security specialist ground truth)
-- Reverted PRs from large open-source repos (Correctness ground truth)
-- High-engagement review threads on major frameworks (community-labeled issues)
+The verdict follows the rules in the aggregator prompt: `request_changes` for a critical or high issue, `comment` for medium, `approve` otherwise. The tests check this, the line numbers, and that no code comment gives the answer away.
+
+## Earlier results
+
+Until December 2026 this folder held [two saved results](https://github.com/syntrydy/codeshield/blob/076e644cb756a264bea07f2f0f0a782305326e22/evals/results.json), both recorded as missed issues. They don't measure review quality:
+
+- The example pull requests don't exist on GitHub, and nothing served their code to the agents.
+- Both reviews lasted about 0.3 seconds and recorded no tokens.
+- The runner still scored them, with a precision of 1.0.
+
+The labels had errors too. Two examples had a code comment that named the bug, and four expected a verdict that the prompt's own rules exclude. I corrected them before any new run.

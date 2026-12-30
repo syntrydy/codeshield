@@ -57,7 +57,7 @@ select = ["E", "F", "I", "UP", "B", "SIM"]
 ignore = ["E501"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["app"]
+known-first-party = ["app", "evals"]
 
 [tool.mypy]
 python_version = "3.12"
@@ -68,6 +68,8 @@ ignore_missing_imports = true
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
+# The evaluation runner lives at the repository root.
+pythonpath = [".", ".."]
 
 [tool.hatch.build.targets.wheel]
 packages = ["app"]

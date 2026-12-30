@@ -36,4 +36,4 @@ negative_findings:
       Flagging the use of str.join() on the inner row fields as slow is a false positive —
       that call is correct and efficient; only the outer loop accumulation is the problem.
 
-expected_verdict: request_changes
+expected_verdict: comment

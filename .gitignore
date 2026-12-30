@@ -58,6 +58,9 @@ secrets/
 # Supabase
 supabase/.temp/
 
+# Evaluation output other than the published results
+evals/results-*.json
+
 # Misc
 *.swp
 *.swo
