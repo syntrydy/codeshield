@@ -1,4 +1,4 @@
-"""GitHub webhook handler: HMAC verification, idempotency check, debounce, and Celery dispatch."""
+"""GitHub webhook handler: HMAC verification, idempotency check, debounce, and dispatch."""
 
 import logging
 import uuid

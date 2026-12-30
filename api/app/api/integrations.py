@@ -1,7 +1,7 @@
 """GitHub App installation callback endpoint (/integrations/github/install-callback)."""
 
 import logging
-from typing import Literal
+from typing import Any, Literal
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -22,7 +22,7 @@ def github_install_callback(
     installation_id: int = Query(..., gt=0),
     setup_action: Literal["install", "update", "request"] = Query(...),
     user_id: str = Depends(current_user_id),
-) -> dict:
+) -> dict[str, Any]:
     """Handle the redirect from GitHub after a user installs or updates the App.
 
     Flow (DESIGN.md §8.3):
@@ -48,7 +48,7 @@ def github_install_callback(
         ) from exc
 
 
-def _do_install_callback(*, installation_id: int, user_id: str) -> dict:  # type: ignore[type-arg]
+def _do_install_callback(*, installation_id: int, user_id: str) -> dict[str, Any]:
     client = get_service_client()
 
     # 1. Fetch installation metadata from GitHub

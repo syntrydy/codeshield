@@ -89,7 +89,7 @@ def list_runs(
         .range(offset, offset + limit - 1)
         .execute()
     )
-    return resp.data  # type: ignore[return-value]
+    return resp.data  # type: ignore[no-any-return]
 
 
 @router.get("/runs/{run_id}", response_model=RunDetail)

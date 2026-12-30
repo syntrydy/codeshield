@@ -1,1 +1,1 @@
-"""Celery worker package: app factory and review task definition."""
+"""Review worker: dispatch, Lambda handler and the review task."""

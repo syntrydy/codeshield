@@ -33,7 +33,7 @@ def _load_private_key() -> str:
 
     Local dev: read from GITHUB_PRIVATE_KEY_PATH.
     Production: key is pre-loaded into settings.github_private_key by the Secrets Manager
-    loader (called at worker boot — not implemented until Day 7).
+    loader at worker boot.
     """
     settings = get_settings()
     if settings.github_private_key:

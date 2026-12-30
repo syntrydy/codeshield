@@ -36,7 +36,7 @@ def _get_llm(model: str = _PRIMARY_MODEL) -> BaseChatModel:
     primary: BaseChatModel = ChatOpenAI(
         model=model,
         api_key=SecretStr(settings.openai_api_key),
-        max_tokens=2048,
+        max_tokens=2048,  # type: ignore[call-arg]
         max_retries=5,
     )
     anthropic_key = settings.anthropic_api_key
@@ -47,7 +47,7 @@ def _get_llm(model: str = _PRIMARY_MODEL) -> BaseChatModel:
             api_key=SecretStr(anthropic_key),
             max_tokens=2048,
         )
-        return primary.with_fallbacks([fallback])
+        return primary.with_fallbacks([fallback])  # type: ignore[return-value]
     return primary
 
 

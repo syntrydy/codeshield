@@ -3,10 +3,14 @@
 import copy
 import re
 from functools import lru_cache
+from typing import Any
 
 import supabase._sync.client as _sc_mod
 from supabase import Client, SupabaseException, create_client
-from supabase.lib.client_options import ClientOptions, SyncMemoryStorage
+from supabase.lib.client_options import (  # type: ignore[attr-defined]
+    ClientOptions,
+    SyncMemoryStorage,
+)
 
 from app.core.config import get_settings
 
@@ -14,7 +18,7 @@ from app.core.config import get_settings
 # supabase-py validates API keys as JWTs, but Supabase now issues non-JWT keys
 # (sb_publishable_xxx / sb_secret_xxx). Replace __init__ to accept both formats.
 def _patched_init(
-    self,
+    self: Any,
     supabase_url: str,
     supabase_key: str,
     options: ClientOptions | None = None,
@@ -28,7 +32,7 @@ def _patched_init(
     # Accept both legacy JWT keys and new sb_xxx format — skip the JWT regex.
 
     if options is None:
-        options = ClientOptions(storage=SyncMemoryStorage())
+        options = ClientOptions(storage=SyncMemoryStorage())  # type: ignore[no-untyped-call]
 
     self.supabase_url = supabase_url
     self.supabase_key = supabase_key
@@ -70,7 +74,7 @@ def get_anon_client() -> Client:
 def get_service_client() -> Client:
     """Returns a client authenticated with the service-role key (bypasses RLS).
 
-    Must only be used inside Celery workers — never passed to or called from browser-facing code.
+    Must only be used in server-side code — never passed to or called from browser-facing code.
     """
     settings = get_settings()
     return create_client(settings.supabase_url, settings.supabase_secret_key)

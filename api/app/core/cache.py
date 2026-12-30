@@ -6,6 +6,7 @@ Falls back to Redis for local development (docker-compose).
 
 import time
 from functools import lru_cache
+from typing import Any
 
 import boto3
 from botocore.exceptions import ClientError
@@ -14,7 +15,7 @@ from app.core.config import get_settings
 
 
 @lru_cache
-def _dynamo_table():  # type: ignore[return]
+def _dynamo_table() -> Any:
     settings = get_settings()
     dynamodb = boto3.resource("dynamodb", region_name=settings.aws_region)
     return dynamodb.Table(settings.cache_table_name)

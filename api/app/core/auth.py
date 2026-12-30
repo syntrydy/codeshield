@@ -59,6 +59,7 @@ def _decode_token(token: str) -> dict[str, Any]:
     for jwk in keys:
         try:
             kty = jwk.get("kty", "")
+            public_key: Any
             if kty == "EC":
                 public_key = ECAlgorithm.from_jwk(jwk)
                 algorithms = ["ES256"]
@@ -68,13 +69,14 @@ def _decode_token(token: str) -> dict[str, Any]:
             else:
                 continue
 
-            return jwt.decode(
+            claims: dict[str, Any] = jwt.decode(
                 token,
-                public_key,  # type: ignore[arg-type]
+                public_key,
                 algorithms=algorithms,
                 audience="authenticated",
                 options={"require": ["sub", "exp"]},
             )
+            return claims
         except jwt.ExpiredSignatureError:
             raise
         except jwt.InvalidTokenError as exc:

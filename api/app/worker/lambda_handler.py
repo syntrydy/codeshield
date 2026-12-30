@@ -9,6 +9,7 @@ SECRETS_PREFIX env var controls which Secrets Manager path to read from
 import json
 import logging
 import os
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -47,7 +48,7 @@ _bootstrap_secrets()
 from app.worker.tasks import run_review  # noqa: E402 — must come after bootstrap
 
 
-def handler(event: dict, context: object) -> None:
+def handler(event: dict[str, Any], context: object) -> None:
     for record in event.get("Records", []):
         body = json.loads(record["body"])
         run_id = body.get("run_id", "unknown")

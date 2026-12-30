@@ -35,7 +35,7 @@ def _build_graph() -> Any:
 
     # Edges
     builder.add_edge(START, "planner")
-    builder.add_conditional_edges("planner", _route_to_specialists)
+    builder.add_conditional_edges("planner", _route_to_specialists)  # type: ignore[arg-type]
     for specialist in _SPECIALISTS:
         builder.add_edge(f"specialist_{specialist}", "aggregator")
     builder.add_edge("aggregator", END)

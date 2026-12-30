@@ -24,7 +24,7 @@ from app.core.github import get_installation_token
 logger = logging.getLogger(__name__)
 
 # ── Run-level context ─────────────────────────────────────────────────────────
-# Set once per Celery task before graph invocation; read by every tool call.
+# Set once per review before graph invocation; read by every tool call.
 
 _installation_id_var: ContextVar[int | None] = ContextVar("installation_id", default=None)
 _repo_full_name_var: ContextVar[str] = ContextVar("repo_full_name", default="")

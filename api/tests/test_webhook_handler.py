@@ -123,7 +123,7 @@ def mock_supabase():  # type: ignore[no-untyped-def]
 
 
 @pytest.fixture(autouse=True)
-def mock_celery_dispatch():  # type: ignore[no-untyped-def]
+def mock_dispatch():  # type: ignore[no-untyped-def]
     """Prevent all tests in this module from actually dispatching reviews."""
     with patch("app.worker.dispatch.dispatch_review") as mock_dispatch:
         yield mock_dispatch
@@ -180,12 +180,12 @@ async def test_installation_event_accepted(mock_settings, mock_redis) -> None:  
 
 
 @pytest.mark.anyio
-async def test_check_run_rerequested_queues_review(mock_settings, mock_redis, mock_supabase, mock_celery_dispatch) -> None:  # type: ignore[no-untyped-def]
+async def test_check_run_rerequested_queues_review(mock_settings, mock_redis, mock_supabase, mock_dispatch) -> None:  # type: ignore[no-untyped-def]
     body = json.dumps(_CHECK_RUN_RERUN_PAYLOAD).encode()
     headers = _headers(body, event="check_run", delivery="rerun-delivery-id")
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         resp = await client.post("/webhooks/github", content=body, headers=headers)
     assert resp.status_code == 202
-    mock_celery_dispatch.assert_called_once()
-    call_kwargs = mock_celery_dispatch.call_args.kwargs
+    mock_dispatch.assert_called_once()
+    call_kwargs = mock_dispatch.call_args.kwargs
     assert call_kwargs["pr_head_sha"] == "abc123"

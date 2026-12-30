@@ -61,7 +61,7 @@ def list_projects(user_id: str = Depends(current_user_id)) -> list[dict]:  # typ
         .order("created_at", desc=True)
         .execute()
     )
-    return resp.data  # type: ignore[return-value]
+    return resp.data  # type: ignore[no-any-return]
 
 
 @router.get("/stats", response_model=UserStats, summary="User stats (must be declared before /{project_id})")
@@ -109,7 +109,7 @@ def get_project(project_id: UUID, user_id: str = Depends(current_user_id)) -> di
     )
     if resp.data is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
-    return resp.data  # type: ignore[return-value]
+    return resp.data  # type: ignore[no-any-return]
 
 
 @router.delete("/{project_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -155,4 +155,4 @@ def update_project(
     )
     if not resp.data:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
-    return resp.data[0]  # type: ignore[return-value]
+    return resp.data[0]  # type: ignore[no-any-return]
