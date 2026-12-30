@@ -8,7 +8,9 @@ async function authHeaders(): Promise<Record<string, string>> {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
-async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+type ApiInit = Omit<RequestInit, "headers"> & { headers?: Record<string, string> };
+
+async function apiFetch<T>(path: string, init?: ApiInit): Promise<T> {
   const headers = await authHeaders();
   const res = await fetch(`${API_BASE}${path}`, {
     ...init,

@@ -27,12 +27,20 @@ export default tseslint.config(
         "warn",
         { allowConstantExport: true },
       ],
-      // Disallow plain string literals in JSX (enforce i18n via t())
+      "@typescript-eslint/restrict-template-expressions": [
+        "error",
+        { allowNumber: true },
+      ],
+      "@typescript-eslint/no-confusing-void-expression": [
+        "error",
+        { ignoreArrowShorthand: true },
+      ],
+      // Text that users see or hear goes through t()
       "no-restricted-syntax": [
         "warn",
         {
           selector:
-            "JSXElement > JSXExpressionContainer > Literal, JSXAttribute > Literal[value!=/^[a-z-]+$/]",
+            "JSXAttribute[name.name=/^(alt|title|placeholder|aria-label)$/] > Literal[value=/[A-Za-z]/], JSXText[value=/[A-Za-z]{2}/]",
           message: "User-visible strings must go through t('key') from react-i18next.",
         },
       ],

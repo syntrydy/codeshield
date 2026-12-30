@@ -446,7 +446,6 @@ export function AboutPage() {
             value={t("about.evals.metric2Value")}
             sub={t("about.evals.metric2Sub")}
             color={ACCENT3}
-            isGate
           />
           <MetricCard
             label={t("about.evals.metric3Label")}

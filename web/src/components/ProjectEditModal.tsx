@@ -5,11 +5,11 @@ import { z } from "zod";
 function zodResolver<T extends z.ZodTypeAny>(schema: T): Resolver<z.infer<T>> {
   return (values) => {
     const result = schema.safeParse(values);
-    if (result.success) return { values: result.data, errors: {} };
+    if (result.success) return { values: result.data as z.infer<T>, errors: {} };
     const errors: Record<string, { type: string; message: string }> = {};
     for (const issue of result.error.issues) {
       const key = issue.path.join(".") || "root";
-      if (!errors[key]) errors[key] = { type: issue.code, message: issue.message };
+      errors[key] ??= { type: issue.code, message: issue.message };
     }
     return { values: {}, errors };
   };
@@ -67,7 +67,7 @@ export function ProjectEditModal({ project, onClose }: Props) {
   }, [project, reset]);
 
   const { mutate, isPending } = useMutation({
-    mutationFn: (body: ProjectUpdate) => updateProject(project!.id, body),
+    mutationFn: ({ id, body }: { id: string; body: ProjectUpdate }) => updateProject(id, body),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["projects"] });
       onClose();
@@ -87,7 +87,7 @@ export function ProjectEditModal({ project, onClose }: Props) {
   if (!project) return null;
 
   const onSubmit = (values: FormValues) => {
-    mutate(values);
+    mutate({ id: project.id, body: values });
   };
 
   const selectCls =
@@ -120,7 +120,7 @@ export function ProjectEditModal({ project, onClose }: Props) {
         </div>
 
         {/* Body */}
-        <form onSubmit={handleSubmit(onSubmit)}>
+        <form onSubmit={(event) => void handleSubmit(onSubmit)(event)}>
           <div className="px-6 py-6 space-y-6">
 
             {/* Specialists */}

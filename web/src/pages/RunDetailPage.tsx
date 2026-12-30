@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { skipToken, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
@@ -40,8 +40,7 @@ export function RunDetailPage() {
 
   const { data: run, isLoading, isError } = useQuery({
     queryKey: ["runs", runId],
-    queryFn: () => fetchRun(runId!),
-    enabled: !!runId,
+    queryFn: runId ? () => fetchRun(runId) : skipToken,
   });
 
   const liveEvents = useRunEvents(runId, run?.events);
@@ -98,7 +97,7 @@ export function RunDetailPage() {
           <DeleteRunDialog
             runId={run.id}
             prNumber={run.pr_number}
-            onDeleted={() => navigate(`/runs?project=${run.project_id}`, { replace: true })}
+            onDeleted={() => void navigate(`/runs?project=${run.project_id}`, { replace: true })}
             trigger={
               <button
                 type="button"

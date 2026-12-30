@@ -141,7 +141,7 @@ export function AllRunsPage() {
 
   const infiniteQuery = useInfiniteQuery({
     queryKey: ["runs-infinite", projectFilter],
-    queryFn: ({ pageParam = 0 }) => fetchRuns(projectFilter, { offset: pageParam as number }),
+    queryFn: ({ pageParam }) => fetchRuns(projectFilter, { offset: pageParam }),
     initialPageParam: 0,
     getNextPageParam: (lastPage, allPages) =>
       lastPage.length === PAGE_SIZE ? allPages.flat().length : undefined,

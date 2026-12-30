@@ -18,8 +18,8 @@ export function SettingsPage() {
   });
 
   const projectList = projects ?? [];
-  const activeId = selectedId ?? projectList[0]?.id ?? null;
-  const activeProject = projectList.find((p) => p.id === activeId) ?? null;
+  const activeProject = projectList.find((p) => p.id === selectedId) ?? projectList.at(0) ?? null;
+  const activeId = activeProject?.id ?? null;
 
   return (
     <AppLayout
@@ -227,7 +227,7 @@ function ProjectSettingsCard({ project }: { project: Project }) {
 function SettingsSkeleton() {
   return (
     <div className="space-y-4 animate-pulse">
-      {[...Array(2)].map((_, i) => (
+      {Array.from({ length: 2 }, (_, i) => (
         <div key={i} className="bg-white border border-zinc-200 rounded-lg p-6 space-y-4">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 bg-zinc-100 rounded-md" />
@@ -238,7 +238,7 @@ function SettingsSkeleton() {
           </div>
           <div className="h-2 w-24 bg-zinc-100 rounded" />
           <div className="flex gap-2">
-            {[...Array(4)].map((_, j) => (
+            {Array.from({ length: 4 }, (_, j) => (
               <div key={j} className="h-7 w-20 bg-zinc-100 rounded-md" />
             ))}
           </div>

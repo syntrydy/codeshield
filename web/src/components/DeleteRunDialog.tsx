@@ -55,7 +55,7 @@ export function DeleteRunDialog({ runId, prNumber, trigger, onDeleted }: Props) 
         </AlertDialogHeader>
         {error && (
           <p className="text-xs text-red-600" role="alert">
-            {(error as Error).message}
+            {error.message}
           </p>
         )}
         <AlertDialogFooter>

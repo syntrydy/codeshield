@@ -60,7 +60,6 @@ export function SignInPage() {
           <img src="/logo.jpg" alt="CodeShield" className="h-10 w-auto" />
           <div className="hidden md:flex items-center gap-8">
             <a href="#specialists" className="text-zinc-500 text-sm hover:text-zinc-900 transition-colors">{t("landing.navHowItWorks")}</a>
-            <a href="#pricing" className="text-zinc-500 text-sm hover:text-zinc-900 transition-colors">{t("landing.navPricing")}</a>
             <a href="#" className="text-zinc-500 text-sm hover:text-zinc-900 transition-colors">{t("landing.navDocs")}</a>
             <button
               onClick={() => void signInWithGitHub()}
@@ -148,16 +147,6 @@ export function SignInPage() {
               </div>
             </div>
           </div>
-
-          {/* Social proof */}
-          <div className="mt-10 flex flex-col items-center gap-6">
-            <p className="text-[12px] font-medium tracking-[0.05em] text-zinc-400 uppercase">{t("landing.socialProof")}</p>
-            <div className="flex flex-wrap justify-center gap-16 opacity-40 grayscale">
-              {["[ACME]", "[GLOBEX]", "[SOYLENT]", "[INITECH]"].map((name) => (
-                <span key={name} className="text-[18px] font-semibold text-zinc-400 tracking-widest">{name}</span>
-              ))}
-            </div>
-          </div>
         </section>
 
         {/* Specialists grid */}
@@ -236,7 +225,7 @@ export function SignInPage() {
               null,
               { icon: "api", label: "FastAPI" },
               null,
-              { icon: "database", label: "Celery" },
+              { icon: "bolt", label: "SQS + Lambda" },
               null,
               { icon: "hub", label: "LangGraph", highlight: true },
               null,
@@ -263,51 +252,6 @@ export function SignInPage() {
           </div>
         </section>
 
-        {/* Pricing */}
-        <section id="pricing" className="py-16">
-          <div className="max-w-[720px] mx-auto text-center mb-10">
-            <h2 className="text-2xl font-semibold tracking-tight text-primary mb-2">{t("landing.pricingTitle")}</h2>
-            <p className="text-on-surface-variant">{t("landing.pricingSubtitle")}</p>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {/* Free */}
-            <div className="border border-outline-variant rounded-lg p-6 bg-white flex flex-col">
-              <PricingHeader tier={t("landing.freeTier")} price={t("landing.freePrice")} period={t("landing.freePeriod")} />
-              <PricingFeatureList features={[t("landing.freeFeature1"), t("landing.freeFeature2"), t("landing.freeFeature3")]} iconClass="text-zinc-400" />
-              <button
-                onClick={() => void signInWithGitHub()}
-                className="w-full py-2 border border-outline-variant rounded font-medium text-sm hover:bg-surface-container-low transition-colors"
-              >
-                {t("landing.freeCta")}
-              </button>
-            </div>
-
-            {/* Team */}
-            <div className="border-2 border-secondary rounded-lg p-6 bg-white flex flex-col relative">
-              <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-secondary text-white px-3 py-1 rounded-full text-[10px] font-bold tracking-wider">
-                {t("landing.teamBadge")}
-              </div>
-              <PricingHeader tier={t("landing.teamTier")} tierClass="text-secondary" price={t("landing.teamPrice")} period={t("landing.teamPeriod")} />
-              <PricingFeatureList features={[t("landing.teamFeature1"), t("landing.teamFeature2"), t("landing.teamFeature3"), t("landing.teamFeature4")]} iconClass="text-secondary" />
-              <button
-                onClick={() => void signInWithGitHub()}
-                className="w-full py-2 bg-primary text-white rounded font-medium text-sm hover:bg-zinc-800 transition-colors"
-              >
-                {t("landing.teamCta")}
-              </button>
-            </div>
-
-            {/* Enterprise */}
-            <div className="border border-outline-variant rounded-lg p-6 bg-white flex flex-col">
-              <PricingHeader tier={t("landing.enterpriseTier")} price={t("landing.enterprisePrice")} />
-              <PricingFeatureList features={[t("landing.enterpriseFeature1"), t("landing.enterpriseFeature2"), t("landing.enterpriseFeature3"), t("landing.enterpriseFeature4")]} iconClass="text-zinc-400" />
-              <button className="w-full py-2 border border-outline-variant rounded font-medium text-sm hover:bg-surface-container-low transition-colors">
-                {t("landing.enterpriseCta")}
-              </button>
-            </div>
-          </div>
-        </section>
-
         {/* Final CTA */}
         <section className="py-16 mb-16 border-t border-outline-variant">
           <div
@@ -331,9 +275,12 @@ export function SignInPage() {
               >
                 {t("landing.ctaPrimary")}
               </button>
-              <button className="bg-transparent border border-zinc-700 text-white px-8 py-3 rounded font-bold text-sm hover:bg-zinc-900 transition-colors">
+              <a
+                href="https://github.com/syntrydy/codeshield"
+                className="bg-transparent border border-zinc-700 text-white px-8 py-3 rounded font-bold text-sm hover:bg-zinc-900 transition-colors"
+              >
                 {t("landing.ctaSecondary")}
-              </button>
+              </a>
             </div>
           </div>
         </section>
@@ -343,16 +290,15 @@ export function SignInPage() {
       <footer className="w-full border-t border-zinc-200 bg-white">
         <div className="flex flex-col md:flex-row items-center justify-between px-6 py-12 max-w-[1200px] mx-auto gap-4">
           <div className="flex flex-col gap-2">
-            <img src="/logo.jpg" alt="CodeShield" className="h-10 w-auto" />
+            <img src="/logo.jpg" alt="CodeShield" className="h-10 w-auto self-start" />
             <p className="text-xs text-zinc-500">{t("landing.footerCopyright")}</p>
           </div>
-          <div className="flex items-center gap-6 flex-wrap justify-center">
-            {(["footerSecurity", "footerPrivacy", "footerTerms", "footerChangelog", "footerStatus"] as const).map((key) => (
-              <a key={key} href="#" className="text-xs text-zinc-500 hover:text-zinc-900 underline transition-colors">
-                {t(`landing.${key}`)}
-              </a>
-            ))}
-          </div>
+          <a
+            href="https://github.com/syntrydy/codeshield"
+            className="text-xs text-zinc-500 underline hover:text-zinc-900 transition-colors"
+          >
+            {t("landing.ctaSecondary")}
+          </a>
         </div>
       </footer>
     </div>
@@ -451,40 +397,5 @@ function ReviewTabContent({ tab, codeLines }: { tab: SpecialistTab; codeLines: s
         </div>
       </div>
     </div>
-  );
-}
-
-function PricingHeader({
-  tier,
-  tierClass = "text-zinc-500",
-  price,
-  period,
-}: {
-  tier: string;
-  tierClass?: string;
-  price: string;
-  period?: string;
-}) {
-  return (
-    <div className="mb-6">
-      <h3 className={`text-[12px] font-medium tracking-[0.05em] mb-1 ${tierClass}`}>{tier}</h3>
-      <div className="flex items-baseline gap-1">
-        <span className="text-2xl font-semibold tracking-tight text-primary">{price}</span>
-        {period && <span className="text-[12px] font-medium text-zinc-500">{period}</span>}
-      </div>
-    </div>
-  );
-}
-
-function PricingFeatureList({ features, iconClass }: { features: string[]; iconClass: string }) {
-  return (
-    <ul className="space-y-4 mb-16 flex-grow">
-      {features.map((f) => (
-        <li key={f} className="flex items-start gap-2 text-sm text-zinc-600">
-          <span className={`material-symbols-outlined text-[18px] ${iconClass}`}>check_small</span>
-          {f}
-        </li>
-      ))}
-    </ul>
   );
 }

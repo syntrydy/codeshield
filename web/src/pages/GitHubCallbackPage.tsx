@@ -19,11 +19,11 @@ export function GitHubCallbackPage() {
     const setupAction = searchParams.get("setup_action");
 
     if (!installationId || !setupAction) {
-      navigate("/dashboard", { replace: true });
+      void navigate("/dashboard", { replace: true });
       return;
     }
 
-    (async () => {
+    void (async () => {
       try {
         const { data } = await supabase.auth.getSession();
         const token = data.session?.access_token;
@@ -39,7 +39,7 @@ export function GitHubCallbackPage() {
       } catch (err) {
         console.error("install-callback error", err);
       } finally {
-        navigate("/dashboard?installed=1", { replace: true });
+        void navigate("/dashboard?installed=1", { replace: true });
       }
     })();
   }, [navigate, searchParams]);

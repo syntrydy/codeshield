@@ -15,7 +15,7 @@ export function AppLayout({ activePage, breadcrumb, hasProjects, children }: App
   const { t } = useTranslation();
   const { signOut, session } = useAuth();
   const navigate = useNavigate();
-  const avatarUrl = session?.user?.user_metadata?.["avatar_url"] as string | undefined;
+  const avatarUrl = session?.user.user_metadata["avatar_url"] as string | undefined;
 
   const navItem = (
     page: ActivePage | null,
@@ -99,7 +99,7 @@ export function AppLayout({ activePage, breadcrumb, hasProjects, children }: App
                 <img src={avatarUrl} alt="avatar" className="w-full h-full object-cover" />
               ) : (
                 <div className="w-full h-full flex items-center justify-center text-zinc-500 text-xs font-bold">
-                  {session?.user?.email?.[0]?.toUpperCase() ?? "U"}
+                  {session?.user.email?.[0]?.toUpperCase() ?? "U"}
                 </div>
               )}
             </div>
