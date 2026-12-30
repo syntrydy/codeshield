@@ -1,0 +1,38 @@
+id: pr_025_check_outside_lock
+description: >
+  Checks the stock before taking the lock, so two orders can both pass the check.
+
+pr_url: https://github.com/codeshield-eval/fixtures/pull/25
+pr_head_sha: "fixture-sha-025"
+pr_base_sha: "fixture-sha-000"
+locale: en
+enabled_specialists: [security, correctness, performance, style]
+
+changed_files:
+  - path: shop/stock.py
+    content: |
+      import threading
+
+      _lock = threading.Lock()
+      _stock: dict[str, int] = {}
+
+
+      def reserve(sku: str, quantity: int) -> bool:
+          """Reserve items for an order. Return False if there are not enough."""
+          if _stock.get(sku, 0) < quantity:
+              return False
+          with _lock:
+              _stock[sku] -= quantity
+          return True
+
+expected_findings:
+  - specialist: correctness
+    file: shop/stock.py
+    line_range: [9, 12]
+    description: >
+      Race condition: the quantity is checked before the lock is taken. Two threads can both see the last item and both reserve it, which makes the stock negative. Check inside the lock.
+    severity: high
+
+negative_findings: []
+
+expected_verdict: request_changes

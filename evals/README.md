@@ -4,7 +4,7 @@ Measures what CodeShield finds on code with known issues.
 
 ```bash
 make eval                                # the first 3 examples
-make eval-full                           # all 20
+make eval-full                           # all 25
 make eval ARGS="--fixture pr_004_xss"    # one example
 ```
 

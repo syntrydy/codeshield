@@ -1,0 +1,36 @@
+id: pr_024_prefix_path_check
+description: >
+  Checks a path by comparing text prefixes, so a sibling folder passes the check.
+
+pr_url: https://github.com/codeshield-eval/fixtures/pull/24
+pr_head_sha: "fixture-sha-024"
+pr_base_sha: "fixture-sha-000"
+locale: en
+enabled_specialists: [security, correctness, performance, style]
+
+changed_files:
+  - path: storage/exports.py
+    content: |
+      from pathlib import Path
+
+      EXPORTS_DIR = Path("/srv/exports")
+
+
+      def read_export(name: str) -> bytes:
+          """Return the content of an exported file."""
+          path = (EXPORTS_DIR / name).resolve()
+          if not str(path).startswith(str(EXPORTS_DIR)):
+              raise PermissionError(name)
+          return path.read_bytes()
+
+expected_findings:
+  - specialist: security
+    file: storage/exports.py
+    line_range: [9, 10]
+    description: >
+      Incomplete path check: startswith compares text, so '../exports-private/x' resolves to /srv/exports-private/x and is accepted. Compare path components with is_relative_to.
+    severity: high
+
+negative_findings: []
+
+expected_verdict: request_changes

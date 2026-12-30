@@ -8,11 +8,17 @@ Finding = dict[str, Any]
 
 _SEVERITIES = ["info", "low", "medium", "high", "critical"]
 _CONTEXT_LINES = 40
+_MIN_QUOTE_CHARS = 5
 
 
 def _severity_rank(finding: Finding) -> int:
     severity = finding.get("severity")
     return _SEVERITIES.index(severity) if severity in _SEVERITIES else 0
+
+
+def needs_own_check(finding: Finding) -> bool:
+    """Findings that can stop an approval get a check of their own."""
+    return _severity_rank(finding) >= _SEVERITIES.index("medium")
 
 
 def relevant_code(content: str, findings: list[Finding]) -> str:
@@ -43,8 +49,9 @@ def apply_decisions(
 ) -> tuple[list[Finding], list[Finding]]:
     """Split findings into kept and dismissed.
 
-    A finding is kept unless a decision clearly removes it. Of several findings about
-    one problem, the most severe is kept.
+    A finding is kept unless a decision clearly removes it. Only minor findings can be
+    dismissed here: the others get their own check. Of several findings about one problem,
+    the most severe is kept, or the one the verifier chose if they are equal.
     """
     by_id = {d["id"]: d for d in decisions if isinstance(d, dict) and isinstance(d.get("id"), int)}
     dismissed: dict[int, str] = {}
@@ -53,7 +60,7 @@ def apply_decisions(
     for i in range(len(findings)):
         decision = by_id.get(i, {})
         reason = str(decision.get("reason") or "").strip()
-        if decision.get("decision") == "dismiss" and reason:
+        if decision.get("decision") == "dismiss" and reason and not needs_own_check(findings[i]):
             dismissed[i] = reason
 
     for i in range(len(findings)):
@@ -72,8 +79,8 @@ def apply_decisions(
         groups.setdefault(target if stands and isinstance(target, int) else i, []).append(i)
 
     kept: list[int] = []
-    for members in groups.values():
-        best = max(members, key=lambda i: _severity_rank(findings[i]))
+    for chosen, members in groups.items():
+        best = max(members, key=lambda i: (_severity_rank(findings[i]), i == chosen))
         kept.append(best)
         for i in members:
             if i != best:
@@ -83,3 +90,24 @@ def apply_decisions(
         [findings[i] for i in sorted(kept)],
         [{**findings[i], "dismissed_because": dismissed[i]} for i in sorted(dismissed)],
     )
+
+
+def _is_quoted_from(quote: Any, content: str) -> bool:
+    text = " ".join(str(quote or "").split())
+    return len(text) >= _MIN_QUOTE_CHARS and any(
+        text in " ".join(line.split()) for line in content.splitlines()
+    )
+
+
+def dismissal_reason(check: dict[str, Any], content: str) -> str | None:
+    """Why this check removes its finding, or None to keep it.
+
+    A claim that the code prevents the problem counts only if it quotes a line of the file.
+    """
+    reason = str(check.get("reason") or "").strip()
+    outcome = check.get("outcome")
+    if not reason:
+        return None
+    if outcome == "prevented" and _is_quoted_from(check.get("protecting_line"), content):
+        return f"{reason} Prevented by: {str(check['protecting_line']).strip()}"
+    return reason if outcome == "unfounded" else None

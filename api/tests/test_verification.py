@@ -11,7 +11,7 @@ from langchain_core.language_models.fake_chat_models import FakeListChatModel
 
 from app.graph.nodes import reviewed_findings, verifier_node
 from app.graph.tools import GitHubError
-from app.graph.verification import apply_decisions, relevant_code
+from app.graph.verification import apply_decisions, dismissal_reason, relevant_code
 
 
 def _finding(title: str, severity: str = "low", **extra: Any) -> dict[str, Any]:
@@ -26,11 +26,11 @@ def _titles(findings: list[dict[str, Any]]) -> list[str]:
 
 def test_dismissed_findings_keep_their_reason() -> None:
     kept, dismissed = apply_decisions(
-        [_finding("A", "high"), _finding("B")],
+        [_finding("A"), _finding("B")],
         [{"id": 0, "decision": "dismiss", "reason": "Line 1 checks it."}, {"id": 1, "decision": "keep"}],
     )
     assert _titles(kept) == ["B"]
-    assert dismissed == [{**_finding("A", "high"), "dismissed_because": "Line 1 checks it."}]
+    assert dismissed == [{**_finding("A"), "dismissed_because": "Line 1 checks it."}]
 
 
 @pytest.mark.parametrize("decisions", [
@@ -57,6 +57,45 @@ def test_the_most_severe_duplicate_is_kept() -> None:
     assert _titles(kept) == ["severe"]
     assert dismissed[0]["dismissed_because"] == "Same problem as: severe"
 
+
+def test_the_verifier_chooses_between_equal_duplicates() -> None:
+    kept, _ = apply_decisions(
+        [_finding("vague"), _finding("precise")],
+        [{"id": 0, "decision": "duplicate", "duplicate_of": 1}],
+    )
+    assert _titles(kept) == ["precise"]
+
+
+@pytest.mark.parametrize("severity", ["medium", "high", "critical"])
+def test_the_first_pass_cannot_dismiss_a_serious_finding(severity: str) -> None:
+    kept, dismissed = apply_decisions(
+        [_finding("A", severity)], [{"id": 0, "decision": "dismiss", "reason": "A preference."}]
+    )
+    assert (_titles(kept), dismissed) == (["A"], [])
+
+
+# ── dismissal_reason ─────────────────────────────────────────────────────────
+
+_CODE = "def f(x):\n    if x is None:\n        return 0\n    return x.y"
+
+
+@pytest.mark.parametrize(("check", "removed"), [
+    ({"outcome": "prevented", "protecting_line": "if x is None:", "reason": "Checked."}, True),
+    ({"outcome": "prevented", "protecting_line": "  if  x is None:", "reason": "Checked."}, True),
+    ({"outcome": "prevented", "protecting_line": "if x is not None:", "reason": "Invented."}, False),
+    ({"outcome": "prevented", "protecting_line": None, "reason": "No quote."}, False),
+    ({"outcome": "prevented", "protecting_line": "x", "reason": "Too short."}, False),
+    ({"outcome": "unfounded", "reason": "General advice."}, True),
+    ({"outcome": "unfounded", "reason": ""}, False),
+    ({"outcome": "unsure", "reason": "Depends on the caller."}, False),
+    ({"outcome": "real", "reason": "It fails."}, False),
+    ({}, False),
+])
+def test_a_dismissal_needs_a_reason_and_a_real_quote(check: dict[str, Any], removed: bool) -> None:
+    assert (dismissal_reason(check, _CODE) is not None) is removed
+
+
+# ── apply_decisions, continued ───────────────────────────────────────────────
 
 def test_findings_that_point_at_each_other_are_both_kept() -> None:
     kept, _ = apply_decisions(
@@ -98,9 +137,9 @@ def _state(findings: list[dict[str, Any]]) -> Any:
             "repo_full_name": "o/r", "pr_head_sha": "abc", "pr_url": "https://github.com/o/r/pull/1"}
 
 
-def _verify(findings: list[dict[str, Any]], response: str, **fetch: Any) -> dict[str, Any]:
+def _verify(findings: list[dict[str, Any]], *responses: str, **fetch: Any) -> dict[str, Any]:
     with (
-        patch("app.graph.nodes._get_llm", return_value=FakeListChatModel(responses=[response])),
+        patch("app.graph.nodes._get_llm", return_value=FakeListChatModel(responses=list(responses))),
         patch("app.graph.nodes.fetch_file", **(fetch or {"return_value": "one\ntwo"})),
     ):
         return verifier_node(_state(findings))
@@ -108,7 +147,7 @@ def _verify(findings: list[dict[str, Any]], response: str, **fetch: Any) -> dict
 
 def test_verifier_applies_the_decisions() -> None:
     response = json.dumps({"decisions": [{"id": 0, "decision": "dismiss", "reason": "Line 1."}]})
-    result = _verify([_finding("A", "high")], response)
+    result = _verify([_finding("A")], response)
     assert result["verified_findings"] == []
     assert _titles(result["dismissed_findings"]) == ["A"]
     assert result["specialist_errors"] == []
@@ -123,6 +162,31 @@ def test_a_failed_verifier_keeps_every_finding_and_reports_it(response: str) -> 
 
 def test_an_unreadable_file_does_not_stop_the_check() -> None:
     result = _verify([_finding("A")], '{"decisions": []}', side_effect=GitHubError("File not found: a.py"))
+    assert _titles(result["verified_findings"]) == ["A"]
+    assert result["specialist_errors"] == []
+
+
+def test_serious_findings_are_checked_one_by_one() -> None:
+    result = _verify(
+        [_finding("prevented", "high"), _finding("minor"), _finding("true", "medium")],
+        '{"decisions": []}',
+        json.dumps({"outcome": "prevented", "protecting_line": "one and only", "reason": "Line 1."}),
+        json.dumps({"outcome": "real", "reason": "Line 2 fails."}),
+        return_value="one and only\ntwo",
+    )
+    assert _titles(result["verified_findings"]) == ["minor", "true"]
+    assert result["dismissed_findings"][0]["dismissed_because"] == "Line 1. Prevented by: one and only"
+    assert result["specialist_errors"] == []
+
+
+def test_an_unreadable_single_check_keeps_every_finding_and_reports_it() -> None:
+    result = _verify([_finding("A", "high")], '{"decisions": []}', "not json")
+    assert _titles(result["verified_findings"]) == ["A"]
+    assert result["specialist_errors"][0]["specialist"] == "verifier"
+
+
+def test_a_serious_finding_without_readable_code_is_kept_unchecked() -> None:
+    result = _verify([_finding("A", "high")], '{"decisions": []}', side_effect=GitHubError("File not found"))
     assert _titles(result["verified_findings"]) == ["A"]
     assert result["specialist_errors"] == []
 

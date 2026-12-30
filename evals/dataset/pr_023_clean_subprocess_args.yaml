@@ -1,0 +1,36 @@
+id: pr_023_clean_subprocess_args
+description: >
+  Runs an external program with a list of arguments, a timeout and an error check.
+
+pr_url: https://github.com/codeshield-eval/fixtures/pull/23
+pr_head_sha: "fixture-sha-023"
+pr_base_sha: "fixture-sha-000"
+locale: en
+enabled_specialists: [security, correctness, performance, style]
+
+changed_files:
+  - path: media/thumbnails.py
+    content: |
+      import subprocess
+      from pathlib import Path
+
+      MAX_WIDTH = 2000
+
+
+      def make_thumbnail(source: Path, target: Path, width: int) -> None:
+          """Write a smaller copy of an image. Raise CalledProcessError if it can't be read."""
+          if not 1 <= width <= MAX_WIDTH:
+              raise ValueError(f"width must be between 1 and {MAX_WIDTH}")
+          subprocess.run(
+              ["convert", str(source.resolve()), "-resize", f"{width}x", str(target.resolve())],
+              check=True,
+              timeout=30,
+          )
+
+expected_findings: []
+
+negative_findings:
+  - description: >
+      Reporting command injection is a false positive: no shell is used, and the width is an integer.
+
+expected_verdict: approve

@@ -1,0 +1,32 @@
+id: pr_021_clean_signature_check
+description: >
+  Verifies the signature of a webhook with a keyed hash and a constant-time comparison.
+
+pr_url: https://github.com/codeshield-eval/fixtures/pull/21
+pr_head_sha: "fixture-sha-021"
+pr_base_sha: "fixture-sha-000"
+locale: en
+enabled_specialists: [security, correctness, performance, style]
+
+changed_files:
+  - path: webhooks/signature.py
+    content: |
+      import hashlib
+      import hmac
+
+
+      def is_signed(secret: bytes, body: bytes, header: str | None) -> bool:
+          """Tell whether the body was signed with the secret we share with the sender."""
+          if not secret or not header:
+              return False
+          expected = "sha256=" + hmac.new(secret, body, hashlib.sha256).hexdigest()
+          return hmac.compare_digest(expected.encode(), header.encode())
+
+expected_findings: []
+
+negative_findings:
+  - description: >
+      Reporting a timing attack or a missing check is a false positive: compare_digest takes
+      constant time, and an empty secret or header is refused.
+
+expected_verdict: approve

@@ -17,11 +17,17 @@ from app.core.config import get_settings
 from app.graph.prompts import get_prompt
 from app.graph.state import ReviewState
 from app.graph.tools import ALL_TOOLS, GitHubError, fetch_file, set_github_context
-from app.graph.verification import apply_decisions, relevant_code
+from app.graph.verification import (
+    apply_decisions,
+    dismissal_reason,
+    needs_own_check,
+    relevant_code,
+)
 
 logger = logging.getLogger(__name__)
 
 _MAX_TOOL_ITERATIONS = 6
+_MAX_PARALLEL_CHECKS = 4
 
 
 # Model split: gpt-4o for planner, verifier + aggregator (judgment calls),
@@ -258,6 +264,57 @@ def _run_specialist(specialist_name: str, state: ReviewState) -> dict[str, Any]:
     }
 
 
+def _verify(state: ReviewState, usage: dict[str, int]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Return the findings that stand and those dismissed. Adds token counts to `usage`."""
+    findings = state["findings"]
+    llm = _get_llm()
+
+    def count(response: AIMessage) -> str:
+        meta: dict[str, Any] = response.usage_metadata or {}  # type: ignore[assignment]
+        usage["input"] += meta.get("input_tokens", 0)
+        usage["output"] += meta.get("output_tokens", 0)
+        return str(response.content)
+
+    files: dict[str, str] = {}
+    unreadable: dict[str, str] = {}
+    for path in dict.fromkeys(f["file_path"] for f in findings if f.get("file_path")):
+        try:
+            files[path] = fetch_file(path)
+        except GitHubError as exc:
+            unreadable[path] = str(exc)
+
+    def code(path: str, about: list[dict[str, Any]]) -> str:
+        shown = relevant_code(files[path], about) if path in files else unreadable[path]
+        return f"### {path}\n{shown}"
+
+    # 1. All findings together: merge repeats and drop minor remarks without substance.
+    sections = [
+        code(path, [f for f in findings if f.get("file_path") == path]) for path in [*files, *unreadable]
+    ]
+    listed = json.dumps([{"id": i, **finding} for i, finding in enumerate(findings)])
+    response: AIMessage = llm.invoke([  # type: ignore[assignment]
+        SystemMessage(content=get_prompt("verifier").format(locale=state["locale"])),
+        HumanMessage(content="Code:\n" + "\n\n".join(sections) + "\n\nFindings:\n" + listed),
+    ])
+    kept, dismissed = apply_decisions(findings, _extract_json(count(response))["decisions"])
+
+    # 2. One at a time: the findings that can stop an approval, when their code can be read.
+    to_check = [f for f in kept if needs_own_check(f) and f.get("file_path") in files]
+    system = SystemMessage(content=get_prompt("verifier_single").format(locale=state["locale"]))
+    prompts: list[Any] = [
+        [system, HumanMessage(content=f"Code:\n{code(f['file_path'], [f])}\n\nFinding:\n{json.dumps(f)}")]
+        for f in to_check
+    ]
+    answers = llm.batch(prompts, config={"max_concurrency": _MAX_PARALLEL_CHECKS}) if prompts else []
+    removed: set[int] = set()
+    for finding, answer in zip(to_check, answers, strict=True):
+        check = _extract_json(count(answer))  # type: ignore[arg-type]
+        if reason := dismissal_reason(check, files[finding["file_path"]]):
+            removed.add(id(finding))
+            dismissed.append({**finding, "dismissed_because": reason})
+    return [f for f in kept if id(f) not in removed], dismissed
+
+
 def verifier_node(state: ReviewState) -> dict[str, Any]:
     """Check every finding against the code, and drop those it contradicts or repeats.
 
@@ -269,7 +326,8 @@ def verifier_node(state: ReviewState) -> dict[str, Any]:
         return {"verified_findings": [], "dismissed_findings": []}
 
     _t0 = time.perf_counter()
-    input_tokens = output_tokens = 0
+    usage = {"input": 0, "output": 0}
+    errors: list[dict[str, Any]] = []
     try:
         set_github_context(
             installation_id=state["github_installation_id"],
@@ -277,22 +335,7 @@ def verifier_node(state: ReviewState) -> dict[str, Any]:
             pr_head_sha=state["pr_head_sha"],
             pr_url=state["pr_url"],
         )
-        sections = []
-        for path in dict.fromkeys(f["file_path"] for f in findings if f.get("file_path")):
-            try:
-                code = relevant_code(fetch_file(path), [f for f in findings if f.get("file_path") == path])
-            except GitHubError as exc:
-                code = str(exc)
-            sections.append(f"### {path}\n{code}")
-        listed = [{"id": i, **finding} for i, finding in enumerate(findings)]
-        user_msg = "Code:\n" + "\n\n".join(sections) + "\n\nFindings:\n" + json.dumps(listed)
-
-        system = get_prompt("verifier").format(locale=state["locale"])
-        response: AIMessage = _get_llm().invoke([SystemMessage(content=system), HumanMessage(content=user_msg)])  # type: ignore[assignment]
-        usage: dict[str, Any] = response.usage_metadata or {}  # type: ignore[assignment]
-        input_tokens, output_tokens = usage.get("input_tokens", 0), usage.get("output_tokens", 0)
-        kept, dismissed = apply_decisions(findings, _extract_json(str(response.content))["decisions"])
-        errors = []
+        kept, dismissed = _verify(state, usage)
     except Exception as exc:
         logger.error("Verifier failed, keeping all findings", extra={"run_id": state["run_id"], "error": str(exc)})
         kept, dismissed = findings, []
@@ -311,8 +354,8 @@ def verifier_node(state: ReviewState) -> dict[str, Any]:
         "verified_findings": kept,
         "dismissed_findings": dismissed,
         "specialist_errors": errors,
-        "total_input_tokens": input_tokens,
-        "total_output_tokens": output_tokens,
+        "total_input_tokens": usage["input"],
+        "total_output_tokens": usage["output"],
     }
 
 

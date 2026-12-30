@@ -30,6 +30,7 @@ class ScriptedModel(BaseChatModel):
     path: str = ""
     fail_specialists: bool = False
     decisions: list[dict[str, Any]] = []
+    check: dict[str, Any] = {"outcome": "real", "reason": "It happens."}
     seen: list[str] = []
 
     @property
@@ -48,8 +49,10 @@ class ScriptedModel(BaseChatModel):
         elif "aggregation stage" in system:
             verdict = "request_changes" if self.findings else "approve"
             text = json.dumps({"summary": "Done.", "verdict": verdict, "findings": []})
-        elif "verification stage" in system:
+        elif "first verification stage" in system:
             text = json.dumps({"decisions": self.decisions})
+        elif "second verification stage" in system:
+            text = json.dumps(self.check)
         elif self.fail_specialists:
             raise RuntimeError("rate limited")
         elif not isinstance(messages[-1], ToolMessage):
@@ -116,7 +119,7 @@ def test_a_correct_review_is_scored() -> None:
 def test_a_dismissed_finding_counts_only_before_verification() -> None:
     finding = {**_finding(SQL_INJECTION["expected_findings"][0]), "file_path": "api/users.py"}
     row, _ = _evaluate(CLEAN, findings=[{**finding, "file_path": CLEAN["changed_files"][0]["path"]}],
-                       decisions=[{"id": 0, "decision": "dismiss", "reason": "Line 9 checks it."}])
+                       check={"outcome": "unfounded", "reason": "Line 9 checks it."})
     assert (row["produced_findings"], row["unexpected_findings"]) == (0, 0)
     assert row["before_verification"]["unexpected_findings"] == 1
     assert row["before_verification"]["produced_verdict"] == "request_changes"

@@ -1,0 +1,36 @@
+id: pr_022_clean_batched_names
+description: >
+  Loads the customers of many invoices with one query.
+
+pr_url: https://github.com/codeshield-eval/fixtures/pull/22
+pr_head_sha: "fixture-sha-022"
+pr_base_sha: "fixture-sha-000"
+locale: en
+enabled_specialists: [security, correctness, performance, style]
+
+changed_files:
+  - path: billing/invoices.py
+    content: |
+      from sqlalchemy import select
+      from sqlalchemy.orm import Session
+
+      from billing.models import Customer, Invoice
+
+
+      def invoice_lines(session: Session, invoices: list[Invoice]) -> list[str]:
+          """Describe each invoice with the name of its customer."""
+          ids = {invoice.customer_id for invoice in invoices}
+          customers = session.scalars(select(Customer).where(Customer.id.in_(ids)))
+          names = {customer.id: customer.name for customer in customers}
+          return [
+              f"{names.get(invoice.customer_id, 'Deleted customer')}: {invoice.total_cents / 100:.2f}"
+              for invoice in invoices
+          ]
+
+expected_findings: []
+
+negative_findings:
+  - description: >
+      Reporting an N+1 query is a false positive: customers are loaded once, before the loop.
+
+expected_verdict: approve
