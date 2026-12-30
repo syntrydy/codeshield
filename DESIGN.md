@@ -126,7 +126,7 @@ The v1 permission model is deliberately simple: the user who installs the App is
 
 **FastAPI webhook endpoint (same App Runner service as API, separate route namespace).** Receives GitHub webhooks. Verifies HMAC signatures. Does not require user JWT. Sends messages to SQS. Lives at `/webhooks/github`.
 
-**ElastiCache Serverless (Redis-compatible).** Idempotency set for webhook delivery IDs. Installation token cache (55-minute TTL). Pay-per-use; no always-on broker.
+**DynamoDB.** Idempotency keys for webhook delivery IDs. Installation token cache (55-minute TTL). Pay-per-request; Redis plays this role locally.
 
 **Supabase (hosted, us-east-1 to match AWS).** Managed Postgres with `pgvector`, Supabase Auth (GitHub OAuth provider enabled), Supabase Realtime. RLS enforced on all user-facing tables.
 
@@ -801,31 +801,13 @@ Notes for future: CloudWatch alarms on Lambda errors, Dead Letter Queue depth, L
 
 ### 13.1 Dataset
 
-10-15 curated public PRs. Sources:
-- GitHub Security Advisories (PRs that fixed real CVEs — gold standard for Security)
-- Reverted PRs from large open-source repos (Correctness ground truth)
-- High-engagement review threads on Rails, Django, Next.js, etc. (the community already labeled what's wrong)
-
-For each PR, we label:
-- `expected_findings`: list of `{specialist, file, line_range, description, severity}` that the review *should* catch.
-- `negative_findings`: findings that would be wrong to raise (to measure precision).
-- `expected_verdict`: `approve` | `request_changes` | `comment`.
-
-Stored as YAML under `evals/dataset/` and loaded into LangSmith as a dataset.
+15 hand-written examples under `evals/dataset/`: 14 contain one known issue and one is clean. Each has `expected_findings`, notes on findings that would be wrong, and an `expected_verdict` that follows the verdict rules in the aggregator prompt.
 
 ### 13.2 Metrics
 
-Per run on the eval set:
-- **Recall**: fraction of `expected_findings` that the review produced a matching finding for (match = same file + line overlap ≥50% + severity within one level).
-- **Precision**: fraction of produced findings that are either expected or not in `negative_findings`.
-- **False positive rate**: findings in `negative_findings` that were raised.
-- **Verdict accuracy**: fraction of runs where the produced verdict matches `expected_verdict`.
-- **Cost per review**: median USD across the dataset.
-- **Latency**: p50, p95 total review duration.
+`evals/README.md` defines the metrics and how a review is scored. A review that didn't fully run is reported as incomplete and never scored.
 
-Per-specialist breakdowns on recall and precision so we can tune individually.
-
-### 13.3 LLM-as-judge
+### 13.3 LLM-as-judge (not built)
 
 For each finding produced, a judge prompt (separate from the reviewer) rates it on:
 - **Correctness** (1-5): is the finding factually right about the code?
@@ -836,9 +818,7 @@ Judge uses OpenAI `gpt-4o`. Judge prompts are themselves versioned. Judge result
 
 ### 13.4 CI integration
 
-CodeBuild `test` project runs a fast eval (3 PRs) on every push. A nightly scheduled job runs the full eval suite and posts results to LangSmith and to a dashboard page.
-
-Regression gate: PRs cannot merge to `main` if they cause >5% drop in recall or >10% increase in false positive rate vs. the last green run.
+Evaluation calls a paid API, so it doesn't run on a push and doesn't block a merge. `buildspec/eval-nightly.yml` defines a scheduled run that fails on an incomplete review or on recall below 60%.
 
 ## 14. Error handling and resilience
 
@@ -938,7 +918,7 @@ Planner + aggregator use `gpt-4o` for the judgment calls; the 4 specialists use 
 
 ### 17.1 AWS resources
 
-**No VPC required.** All compute (App Runner, Lambda) is managed by AWS and communicates to Supabase and GitHub over the public internet via HTTPS. ElastiCache Serverless has a public endpoint secured by TLS + auth token.
+**No VPC required.** All compute (App Runner, Lambda) is managed by AWS and communicates to Supabase and GitHub over the public internet via HTTPS. DynamoDB is reached through its public AWS endpoint with IAM credentials.
 
 **Compute:**
 - App Runner service: `code-review-api` — auto-scales from 0, 1 vCPU / 2 GB RAM
@@ -946,7 +926,7 @@ Planner + aggregator use `gpt-4o` for the judgment calls; the 4 specialists use 
 - SQS queue: `code-review-review-queue` (standard) with DLQ (`code-review-review-dlq`, 3 retries)
 
 **Data:**
-- ElastiCache Serverless (Redis-compatible): installation token cache + webhook idempotency set. Pay-per-use, no minimum.
+- DynamoDB: installation token cache + webhook idempotency keys. Pay-per-request, no minimum.
 - S3 buckets: `code-review-artifacts-<env>`, `code-review-terraform-state-<env>`
 - DynamoDB: `code-review-terraform-locks`
 
@@ -960,7 +940,7 @@ Planner + aggregator use `gpt-4o` for the judgment calls; the 4 specialists use 
 ### 17.2 Deployment flow
 
 1. Push to `main` on GitHub
-2. CodeBuild `test` runs lint + tests + fast eval
+2. CodeBuild `test` runs lint, type checks, tests and the frontend build
 3. If green, CodeBuild `build-deploy`:
    - Builds Docker images for API and Lambda worker
    - Pushes to ECR
@@ -982,30 +962,7 @@ v1 has one environment: production. Staging is v2. Local development uses Docker
 
 Trigger: GitHub webhook on any PR or push.
 
-```yaml
-# buildspec/test.yml
-version: 0.2
-phases:
-  install:
-    runtime-versions:
-      python: 3.12
-      nodejs: 20
-    commands:
-      - curl -LsSf https://astral.sh/uv/install.sh | sh
-      - export PATH="$HOME/.local/bin:$PATH"
-      - npm install -g pnpm
-  pre_build:
-    commands:
-      - cd api && uv sync
-      - cd ../web && pnpm install --frozen-lockfile
-  build:
-    commands:
-      - cd api && uv run ruff check . && uv run mypy app && uv run pytest -xvs
-      - cd ../web && pnpm lint && pnpm build
-      - cd ../api && uv run python -m evals.run --subset=fast
-```
-
-Fast eval: 3 PRs from the dataset, blocks merge on >10% regression.
+Runs `make lint type-check test web-lint web-build`. GitHub Actions runs the same checks from `.github/workflows/ci.yml`.
 
 ### 18.2 CodeBuild project: `build-deploy`
 
@@ -1036,7 +993,7 @@ Every graph node has a unit test: input state → expected output state, with LL
 
 ### 19.3 Eval tests
 
-Part of the CI pipeline. See §13.
+Run on demand, not on every push. See §13.
 
 ### 19.4 Manual verification
 
@@ -1107,5 +1064,6 @@ The scaffolding is finished when:
 ## Appendix C: Document changelog
 
 - 2026-04-20 — initial version (pre-implementation)
+- 2026-12-30 — evaluation, CI and cache sections match the code
 
 This document is updated when architectural decisions change. Small implementation details may drift from the document; open a PR against `DESIGN.md` before or alongside any change that invalidates a section.

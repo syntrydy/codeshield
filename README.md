@@ -1,5 +1,7 @@
 # CodeShield
 
+[![CI](https://github.com/syntrydy/codeshield/actions/workflows/ci.yml/badge.svg)](https://github.com/syntrydy/codeshield/actions/workflows/ci.yml)
+
 Multi-agent code review for GitHub pull requests, built with LangGraph and FastAPI.
 
 A GitHub App receives a pull request, a planner decides which specialists should read it, and their findings come back as a Check Run with line annotations.
@@ -11,9 +13,9 @@ Independent project, built in April 2026. The code is public. **I don't claim an
 | Area | State at this revision |
 |---|---|
 | Webhook, planner, specialists, Check Runs, dashboard | Implemented |
-| Backend tests | 104 pass locally without real credentials |
-| Evaluation dataset | 15 labeled examples, 2 with saved results |
-| Evaluation runner | Doesn't run. See [Evaluation](#evaluation) |
+| Backend tests | 158 pass without real credentials |
+| Evaluation runner | Works. Tested with a scripted model |
+| Evaluation results | None published yet. See [Evaluation](#evaluation) |
 
 ## The problem
 
@@ -104,34 +106,30 @@ Point the webhook URL in your GitHub App settings to your smee.io channel.
 ## Test it
 
 ```bash
-make test        # backend tests, no real credentials needed
-make lint        # ruff
-make web-build   # production build of the dashboard
+make lint type-check test     # backend, no real credentials needed
+make web-lint web-build       # dashboard
 ```
 
-I ran these three on 30 December 2026 and they passed. `make type-check` has known errors, and the CI build skips it along with the dashboard lint.
+[CI](.github/workflows/ci.yml) runs the same checks on every push and pull request.
 
 ## Evaluation
 
-The [dataset](evals/README.md) has 15 labeled pull requests. Fourteen contain one known issue and one is clean. The scorer compares each finding by file, line range and severity, then compares the verdict.
+The [dataset](evals/README.md) has 15 labeled examples. Fourteen contain one known issue and one is clean. The runner sends each example through the real graph and tools, then scores the findings and the verdict.
 
-The [saved results](evals/results.json) cover only the first two:
+```bash
+make eval         # the first 3 examples
+make eval-full    # all 15
+```
 
-| | Result |
-|---|---|
-| Known issues found | 0 of 2 |
-| Correct verdicts | 0 of 2 |
-| Examples without a saved result | 13 |
+You need an `OPENAI_API_KEY` in your environment or in `.env`. Each run calls the paid OpenAI API. It uses nothing else: GitHub is simulated, and Supabase and LangSmith are switched off.
 
-Two results are far too few to estimate accuracy, and their zero token counts mean they may not reflect a real model run.
+A review that didn't fully run is reported as incomplete and fails the run. It never counts as a result.
 
-**The runner doesn't work at this revision.** `make eval` can't find the `evals` module. With the path corrected, the graph stops on a missing `github_installation_id`. The nightly job also passes an `--output` option that the runner doesn't accept. No evaluation blocks a merge.
-
-I wrote up what this means in [When a completed agent review finds nothing](https://mougang.africalineage.com/lab/codeshield/), with a small replay you can run offline.
+**No results are published yet.** An earlier file recorded two missed issues, but that runner never gave the models the code to review, so I removed it. [The evaluation notes](evals/README.md#earlier-results) explain what went wrong.
 
 ## CI and infrastructure
 
-Four AWS CodeBuild projects are defined in `infra/modules/codebuild/`, with their steps in `buildspec/`: tests, build and deploy, Terraform, and nightly evaluation.
+GitHub Actions checks every change and deploys nothing. For AWS, four CodeBuild projects are defined in `infra/modules/codebuild/`, with their steps in `buildspec/`: tests, build and deploy, Terraform, and a nightly evaluation.
 
 ```bash
 make infra-init    # needs TF_STATE_BUCKET, TF_STATE_KEY, TF_LOCK_TABLE, AWS_REGION
@@ -139,18 +137,19 @@ make infra-plan
 make infra-apply
 ```
 
-Applying this creates billable AWS resources.
+Applying this creates billable AWS resources, and the nightly evaluation calls the paid OpenAI API.
 
 ## Known limitations
 
-- The evaluation runner needs repair before any accuracy figure is possible.
+- No accuracy figure exists yet, and 15 short examples can't predict results on real pull requests.
+- The `get_diff` tool receives file metadata instead of a diff, because GitHub's contents endpoint doesn't return diffs. Specialists rely on the full file instead.
 - The worker marks a run complete before the last GitHub update, so a completed run doesn't prove that the check appeared.
 - Model output is parsed from text. An unreadable answer becomes an empty list of findings.
 - All CodeBuild projects share a role with `AdministratorAccess`, and Terraform applies automatically on `main`. Narrow both before using this in your own account.
 
 ## What I would do next
 
-1. Repair the runner and require one result for every example.
+1. Publish a complete evaluation run, then repeat it to measure how much results vary.
 2. Report failed and skipped specialists separately from clean ones.
 3. Compare four specialists with a single reviewer at equal cost.
 
@@ -165,10 +164,10 @@ api/            Python backend (FastAPI + LangGraph)
     graph/      LangGraph state, nodes, graph assembly
     worker/     dispatch.py, tasks.py (run_review), lambda_handler.py
   tests/
-evals/          Eval dataset, runner, and results
-  dataset/      YAML-labeled PR fixtures
+evals/          Evaluation runner, scoring and simulated GitHub
+  dataset/      Labeled examples in YAML
 infra/          Terraform (root config + modules)
-buildspec/      CodeBuild YAMLs (test, build-deploy, terraform)
+buildspec/      CodeBuild steps
 scripts/        Operational scripts (register-app.sh)
 supabase/       migrations/, config.toml
 web/            React + TypeScript + shadcn frontend
@@ -178,7 +177,7 @@ web/            React + TypeScript + shadcn frontend
     pages/      SignIn, Dashboard, Runs, RunDetail
     lib/        api fetch helpers, queryClient, supabase client
     i18n/       en.json, fr.json
-CLAUDE.md       AI assistant instructions (session constitution)
+CLAUDE.md       Conventions for AI coding assistants
 DESIGN.md       Full architecture and design document
 ```
 
