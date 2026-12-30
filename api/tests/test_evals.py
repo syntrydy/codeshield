@@ -13,7 +13,9 @@ from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage, BaseMessage, ToolMessage
 from langchain_core.outputs import ChatGeneration, ChatResult
 
+from app.graph.tools import get_diff, get_file_content, set_github_context
 from evals import run
+from evals.github_stub import GitHubStub
 from evals.scoring import finding_matches, incomplete_reason, line_overlap, score, summarize
 
 FIXTURES = run.load_fixtures()
@@ -75,6 +77,21 @@ def test_specialists_receive_the_fixture_code() -> None:
     row, model = _evaluate(SQL_INJECTION)
     assert row["files_read"] == ["api/users.py"]
     assert any("SELECT * FROM users" in text for text in model.seen)
+
+
+@pytest.mark.parametrize("fixture", FIXTURES, ids=lambda f: f["id"])
+def test_tools_show_the_labeled_line_numbers(fixture: dict[str, Any]) -> None:
+    github = GitHubStub(fixture)
+    owner, repo = fixture["pr_url"].split("/")[3:5]
+    set_github_context(installation_id=None, repo_full_name=f"{owner}/{repo}",
+                       pr_head_sha=fixture["pr_head_sha"], pr_url=fixture["pr_url"])
+    with patch("app.graph.tools.httpx", github.httpx_module):
+        for file in fixture["changed_files"]:
+            content = get_file_content.invoke({"path": file["path"]})
+            diff = get_diff.invoke({"path": file["path"]})
+            for number, line in enumerate(file["content"].splitlines(), start=1):
+                assert f"{number:4d} | {line}" in content.split("\n")
+                assert f"{number:4d} | +{line}" in diff.split("\n")
 
 
 @pytest.mark.parametrize("fixture", FIXTURES, ids=lambda f: f["id"])

@@ -72,6 +72,7 @@ def planner_node(state: ReviewState) -> dict[str, Any]:
         installation_id=state["github_installation_id"],
         repo_full_name=state["repo_full_name"],
         pr_head_sha=state["pr_head_sha"],
+        pr_url=state["pr_url"],
     )
 
     from app.graph.tools import get_changed_files, get_pr_metadata  # local to avoid import cycle
@@ -164,6 +165,7 @@ def _run_specialist(specialist_name: str, state: ReviewState) -> dict[str, Any]:
         installation_id=state["github_installation_id"],
         repo_full_name=state["repo_full_name"],
         pr_head_sha=state["pr_head_sha"],
+        pr_url=state["pr_url"],
     )
 
     system_template = get_prompt(specialist_name)

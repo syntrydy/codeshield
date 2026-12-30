@@ -22,6 +22,12 @@ _PULL = re.compile(r"^/repos/[^/]+/[^/]+/pulls/(\d+)(/files)?$")
 _CONTENTS = re.compile(r"^/repos/[^/]+/[^/]+/contents/(.+)$")
 
 
+def _added_file_patch(content: str) -> str:
+    """The patch GitHub returns for a new file. The fixtures have no earlier version."""
+    lines = content.splitlines()
+    return "\n".join([f"@@ -0,0 +1,{len(lines)} @@", *(f"+{line}" for line in lines)])
+
+
 class GitHubStub:
     """Serves one fixture and records which files the agents read."""
 
@@ -59,10 +65,12 @@ class GitHubStub:
         })
 
     def _changed_files(self, request: httpx.Request) -> httpx.Response:
-        first_page = request.url.params.get("page", "1") == "1"
-        return httpx.Response(
-            200, json=[{"filename": path} for path in self._files] if first_page else []
-        )
+        if request.url.params.get("page", "1") != "1":
+            return httpx.Response(200, json=[])
+        return httpx.Response(200, json=[
+            {"filename": path, "status": "added", "patch": _added_file_patch(content)}
+            for path, content in self._files.items()
+        ])
 
     def _contents(self, path: str, request: httpx.Request) -> httpx.Response:
         content = self._files.get(path)

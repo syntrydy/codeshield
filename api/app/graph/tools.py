@@ -13,7 +13,9 @@ read by `_get_headers()` inside each tool.
 from __future__ import annotations
 
 import logging
+import re
 from contextvars import ContextVar
+from typing import Any
 from urllib.parse import urlparse
 
 import httpx
@@ -29,6 +31,11 @@ logger = logging.getLogger(__name__)
 _installation_id_var: ContextVar[int | None] = ContextVar("installation_id", default=None)
 _repo_full_name_var: ContextVar[str] = ContextVar("repo_full_name", default="")
 _pr_head_sha_var: ContextVar[str] = ContextVar("pr_head_sha", default="")
+_pr_url_var: ContextVar[str] = ContextVar("pr_url", default="")
+
+_MAX_FILE_CHARS = 6_000
+_MAX_DIFF_CHARS = 4_000
+_HUNK_HEADER = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@")
 
 
 def set_github_context(
@@ -36,11 +43,13 @@ def set_github_context(
     installation_id: int | None,
     repo_full_name: str,
     pr_head_sha: str,
+    pr_url: str,
 ) -> None:
     """Call this before invoking the graph so tools can authenticate."""
     _installation_id_var.set(installation_id)
     _repo_full_name_var.set(repo_full_name)
     _pr_head_sha_var.set(pr_head_sha)
+    _pr_url_var.set(pr_url)
 
 
 def _get_headers() -> dict[str, str]:
@@ -69,6 +78,66 @@ def _pr_number_from_url(pr_url: str) -> int | None:
         return int(urlparse(pr_url).path.rstrip("/").split("/")[-1])
     except (ValueError, IndexError):
         return None
+
+
+class GitHubError(Exception):
+    """A failed request, with a message the model can read."""
+
+
+def _check(resp: httpx.Response) -> None:
+    if not resp.is_success:
+        raise GitHubError(f"GitHub API error {resp.status_code}: {resp.text[:200]}")
+
+
+def _fetch_changed_files(pr_number: int) -> list[dict[str, Any]]:
+    files: list[dict[str, Any]] = []
+    page = 1
+    with httpx.Client(timeout=15.0) as client:
+        while True:
+            resp = client.get(
+                f"https://api.github.com/repos/{_repo()}/pulls/{pr_number}/files",
+                headers=_get_headers(),
+                params={"per_page": 100, "page": page},
+            )
+            _check(resp)
+            batch = resp.json()
+            if not batch:
+                return files
+            files.extend(batch)
+            page += 1
+
+
+def _fetch_file(path: str) -> str:
+    with httpx.Client(timeout=15.0) as client:
+        resp = client.get(
+            f"https://api.github.com/repos/{_repo()}/contents/{path}",
+            headers={**_get_headers(), "Accept": "application/vnd.github.raw+json"},
+            params={"ref": _head_sha()},
+        )
+    if resp.status_code == 404:
+        raise GitHubError(f"File not found: {path}")
+    _check(resp)
+    return resp.text
+
+
+def _number_lines(lines: list[str], first: int = 1) -> str:
+    return "\n".join(f"{i:4d} | {line}" for i, line in enumerate(lines, start=first))
+
+
+def _number_patch(patch: str) -> str:
+    """Prefix each line of a patch with its number in the new version of the file."""
+    numbered: list[str] = []
+    current = 0
+    for line in patch.split("\n"):
+        if header := _HUNK_HEADER.match(line):
+            current = int(header.group(1))
+            numbered.append(line)
+        elif line.startswith(("-", "\\")):  # not in the new file
+            numbered.append(f"     | {line}")
+        else:
+            numbered.append(f"{current:4d} | {line}")
+            current += 1
+    return "\n".join(numbered)
 
 
 # ── Tools ─────────────────────────────────────────────────────────────────────
@@ -113,77 +182,62 @@ def get_changed_files(pr_url: str) -> str:
     if not pr_number:
         return f"Could not parse PR number from URL: {pr_url}"
 
-    files: list[str] = []
-    page = 1
-    with httpx.Client(timeout=15.0) as client:
-        while True:
-            resp = client.get(
-                f"https://api.github.com/repos/{_repo()}/pulls/{pr_number}/files",
-                headers=_get_headers(),
-                params={"per_page": 100, "page": page},
-            )
-            if not resp.is_success:
-                return f"GitHub API error {resp.status_code}: {resp.text[:200]}"
-            batch = resp.json()
-            if not batch:
-                break
-            files.extend(f["filename"] for f in batch)
-            page += 1
-
+    try:
+        files = [f["filename"] for f in _fetch_changed_files(pr_number)]
+    except GitHubError as exc:
+        return str(exc)
     return "\n".join(files) if files else "(no changed files)"
 
 
 @tool
 def get_file_content(path: str) -> str:
-    """Fetch the full content of a file at the PR head commit.
+    """Fetch a file at the PR head commit. Each line starts with its line number and " | ".
+
+    Use these numbers for line_start and line_end. They are not part of the code.
 
     Args:
         path: File path relative to the repo root, e.g. src/auth/login.py
     """
-    with httpx.Client(timeout=15.0) as client:
-        resp = client.get(
-            f"https://api.github.com/repos/{_repo()}/contents/{path}",
-            headers={**_get_headers(), "Accept": "application/vnd.github.raw+json"},
-            params={"ref": _head_sha()},
-        )
-    if resp.status_code == 404:
-        return f"File not found: {path}"
-    if not resp.is_success:
-        return f"GitHub API error {resp.status_code}: {resp.text[:200]}"
+    try:
+        content = _fetch_file(path)
+    except GitHubError as exc:
+        return str(exc)
 
-    content = resp.text
-    if len(content) > 6_000:
-        content = content[:6_000] + f"\n\n... (truncated — file is {len(resp.text)} chars)"
-    return content
+    numbered = _number_lines(content[:_MAX_FILE_CHARS].splitlines())
+    if len(content) > _MAX_FILE_CHARS:
+        numbered += f"\n\n... (truncated — file is {len(content)} chars)"
+    return numbered
 
 
 @tool
 def get_diff(path: str) -> str:
-    """Fetch the unified diff for a single file in the pull request.
+    """Fetch what the pull request changes in one file, as a unified diff.
+
+    Each line starts with its line number in the new version of the file and " | ".
+    Removed lines have no number. Use these numbers for line_start and line_end.
 
     Args:
         path: File path relative to the repo root
     """
-    # We need the diff for a specific file — fetch via contents API with diff accept header.
-    head = _head_sha()
-    if not head:
-        return "No head SHA in context — cannot fetch diff"
+    pr_number = _pr_number_from_url(_pr_url_var.get())
+    if not pr_number:
+        return "No pull request in context — cannot fetch diff"
 
-    with httpx.Client(timeout=15.0) as client:
-        resp = client.get(
-            f"https://api.github.com/repos/{_repo()}/contents/{path}",
-            headers={**_get_headers(), "Accept": "application/vnd.github.diff"},
-            params={"ref": head},
-        )
-    if resp.status_code == 404:
-        return f"File not found: {path}"
-    if not resp.is_success:
-        return f"GitHub API error {resp.status_code}: {resp.text[:200]}"
+    try:
+        files = _fetch_changed_files(pr_number)
+    except GitHubError as exc:
+        return str(exc)
 
-    diff = resp.text
-    if len(diff) > 4_000:
-        diff = diff[:4_000] + "\n\n... (truncated)"
-    return diff if diff.strip() else "(empty diff)"
+    changed = next((f for f in files if f["filename"] == path), None)
+    if changed is None:
+        return f"File not changed in this pull request: {path}"
+    patch: str = changed.get("patch") or ""
+    if not patch:
+        # GitHub leaves the patch out for binary files, pure renames and very large diffs.
+        return f"No text diff available for {path} (status: {changed.get('status', 'unknown')})"
+
+    numbered = _number_patch(patch[:_MAX_DIFF_CHARS])
+    return numbered + "\n\n... (truncated)" if len(patch) > _MAX_DIFF_CHARS else numbered
 
 
 @tool
@@ -198,15 +252,13 @@ def get_adjacent_code(path: str, line: int, context_lines: int = 10) -> str:
         line: The 1-indexed line number to centre on
         context_lines: Number of lines to show before and after (default 10)
     """
-    content: str = get_file_content.invoke({"path": path})
-    if content.startswith("File not found") or content.startswith("GitHub API error"):
-        return content
+    try:
+        lines = _fetch_file(path).splitlines()
+    except GitHubError as exc:
+        return str(exc)
 
-    lines = content.splitlines()
     start = max(0, line - context_lines - 1)
-    end = min(len(lines), line + context_lines)
-    numbered = [f"{i + 1:4d} | {ln}" for i, ln in enumerate(lines[start:end], start=start)]
-    return "\n".join(numbered)
+    return _number_lines(lines[start : line + context_lines], first=start + 1)
 
 
 # Convenience list for binding to a ChatModel
