@@ -140,7 +140,7 @@ Two runs on 30 December 2026, with GPT-4o and GPT-4o mini. Between them, I gave 
 
 **CodeShield is not reliable enough to approve or block a change on its own.** It now finds more, and it also raises more false alarms. In the latest run it asked for changes on the one correct example, reporting a null dereference that the code already guards against. It also approved an off-by-one error and a race condition.
 
-I also read every finding by hand:
+Comparing each finding with its label shows:
 
 - Two of the ten matches are luck, in the N+1 query and string concatenation examples. A finding about another problem pointed at the right lines. That leaves eight real matches, against four in the first run.
 - Right issue, wrong position is now rare. It happened in five examples in the first run. In the latest, one finding had the right line and too low a severity.
