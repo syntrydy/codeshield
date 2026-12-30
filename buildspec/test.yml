@@ -1,7 +1,6 @@
 # buildspec/test.yml
 # Trigger: any push or PR (CodeBuild project: code-review-test)
-# Runs: ruff lint + pytest + frontend lint + frontend build + fast eval subset (3 fixtures).
-# mypy is intentionally omitted — there are pre-existing errors to clean up first.
+# Runs the backend and frontend checks. Evaluation is separate because it calls a paid API.
 version: 0.2
 
 env:
@@ -29,9 +28,5 @@ phases:
       - cd $CODEBUILD_SRC_DIR/web && pnpm install --frozen-lockfile
   build:
     commands:
-      - cd $CODEBUILD_SRC_DIR/api && uv run ruff check . && uv run pytest -xvs
-      - cd $CODEBUILD_SRC_DIR/web && pnpm build
-      # pnpm lint + fast eval are temporarily dropped:
-      #   - lint: pre-existing errors to clean up (mostly no-restricted-syntax for t('key'))
-      #   - eval: evals/run.py builds a ReviewState missing newer required fields
-      #           (github_installation_id, repo_full_name, severity_threshold)
+      - cd $CODEBUILD_SRC_DIR && make lint type-check test
+      - cd $CODEBUILD_SRC_DIR && make web-lint web-build
