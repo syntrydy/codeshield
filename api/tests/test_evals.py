@@ -29,6 +29,7 @@ class ScriptedModel(BaseChatModel):
     findings: list[dict[str, Any]] = []
     path: str = ""
     fail_specialists: bool = False
+    decisions: list[dict[str, Any]] = []
     seen: list[str] = []
 
     @property
@@ -47,6 +48,8 @@ class ScriptedModel(BaseChatModel):
         elif "aggregation stage" in system:
             verdict = "request_changes" if self.findings else "approve"
             text = json.dumps({"summary": "Done.", "verdict": verdict, "findings": []})
+        elif "verification stage" in system:
+            text = json.dumps({"decisions": self.decisions})
         elif self.fail_specialists:
             raise RuntimeError("rate limited")
         elif not isinstance(messages[-1], ToolMessage):
@@ -110,6 +113,16 @@ def test_a_correct_review_is_scored() -> None:
     assert row["estimated_cost_usd"] > 0
 
 
+def test_a_dismissed_finding_counts_only_before_verification() -> None:
+    finding = {**_finding(SQL_INJECTION["expected_findings"][0]), "file_path": "api/users.py"}
+    row, _ = _evaluate(CLEAN, findings=[{**finding, "file_path": CLEAN["changed_files"][0]["path"]}],
+                       decisions=[{"id": 0, "decision": "dismiss", "reason": "Line 9 checks it."}])
+    assert (row["produced_findings"], row["unexpected_findings"]) == (0, 0)
+    assert row["before_verification"]["unexpected_findings"] == 1
+    assert row["before_verification"]["produced_verdict"] == "request_changes"
+    assert row["dismissed"][0]["dismissed_because"] == "Line 9 checks it."
+
+
 def test_a_missed_issue_is_scored_as_missed() -> None:
     row, _ = _evaluate(SQL_INJECTION)
     assert (row["status"], row["matched_findings"], row["verdict_correct"]) == ("scored", 0, False)
@@ -159,6 +172,14 @@ def test_any_finding_on_clean_code_is_unexpected() -> None:
 def test_a_review_without_model_output_is_incomplete() -> None:
     result = {"final_review": {"verdict": "approve"}, "total_output_tokens": 0}
     assert incomplete_reason(result) == "no model output was recorded"
+
+
+def test_summary_counts_clean_examples_that_were_not_approved() -> None:
+    noisy = {"severity": "high", "file_path": "x.py", "line_start": 1}
+    result = {"findings": [noisy], "verified_findings": [], "final_review": {"verdict": "approve"}}
+    summary = summarize([{"status": "scored", "latency_s": 1.0, **score(CLEAN, result)}])
+    assert (summary["clean_examples"], summary["clean_examples_not_approved"]) == (1, 0)
+    assert summary["before_verification"]["clean_examples_not_approved"] == 1
 
 
 def test_nothing_to_measure_is_not_a_perfect_score() -> None:

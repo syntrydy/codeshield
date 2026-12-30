@@ -107,7 +107,7 @@ def _fetch_changed_files(pr_number: int) -> list[dict[str, Any]]:
             page += 1
 
 
-def _fetch_file(path: str) -> str:
+def fetch_file(path: str) -> str:
     with httpx.Client(timeout=15.0) as client:
         resp = client.get(
             f"https://api.github.com/repos/{_repo()}/contents/{path}",
@@ -199,7 +199,7 @@ def get_file_content(path: str) -> str:
         path: File path relative to the repo root, e.g. src/auth/login.py
     """
     try:
-        content = _fetch_file(path)
+        content = fetch_file(path)
     except GitHubError as exc:
         return str(exc)
 
@@ -253,7 +253,7 @@ def get_adjacent_code(path: str, line: int, context_lines: int = 10) -> str:
         context_lines: Number of lines to show before and after (default 10)
     """
     try:
-        lines = _fetch_file(path).splitlines()
+        lines = fetch_file(path).splitlines()
     except GitHubError as exc:
         return str(exc)
 

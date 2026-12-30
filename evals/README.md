@@ -4,7 +4,7 @@ Measures what CodeShield finds on code with known issues.
 
 ```bash
 make eval                                # the first 3 examples
-make eval-full                           # all 15
+make eval-full                           # all 20
 make eval ARGS="--fixture pr_004_xss"    # one example
 ```
 
@@ -32,6 +32,8 @@ The run uses the prompts in this repository, not the LangSmith Hub, so a result 
 
 ## Metrics
 
+Each review is scored twice: what it publishes, and what the specialists proposed before the verifier checked it (`before_verification`). Both come from the same model answers, so the difference is the effect of the verifier.
+
 | Metric | Meaning |
 |---|---|
 | Recall | Expected findings that were found: same file, at least half of the expected lines, severity within one level |
@@ -42,6 +44,8 @@ The run uses the prompts in this repository, not the LangSmith Hub, so a result 
 A ratio with nothing to measure is `null`, never 0 or 1. A review is incomplete if it crashed, if a specialist failed, or if there was no verdict or model output. Incomplete reviews are left out of the metrics, counted separately, and make the run fail.
 
 **A match is about position, not meaning.** A finding about another problem on the same lines counts as found. Read the titles in the report before you trust a score.
+
+**Clean examples** have no known issue. `clean_examples_not_approved` counts those that did not get an approval.
 
 **Not detected:** a specialist whose answer can't be parsed returns an empty list, which looks like a clean review. The saved report lists every finding and the files that were read, to help spot this.
 

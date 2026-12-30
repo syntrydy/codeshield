@@ -1,0 +1,34 @@
+id: pr_019_clean_moving_average
+description: >
+  Computes a moving average with a running sum, and rejects a window that cannot work.
+  A correct change: no issue should be found.
+
+pr_url: https://github.com/codeshield-eval/fixtures/pull/19
+pr_head_sha: "fixture-sha-019"
+pr_base_sha: "fixture-sha-000"
+locale: en
+enabled_specialists: [security, correctness, performance, style]
+
+changed_files:
+  - path: metrics/averages.py
+    content: |
+      def moving_average(values: list[float], window: int) -> list[float]:
+          """Return the average of each full window of consecutive values."""
+          if window < 1:
+              raise ValueError("window must be at least 1")
+          if len(values) < window:
+              return []
+          total = sum(values[:window])
+          averages = [total / window]
+          for i in range(window, len(values)):
+              total += values[i] - values[i - window]
+              averages.append(total / window)
+          return averages
+
+expected_findings: []
+
+negative_findings:
+  - description: >
+      Reporting an off-by-one or a division by zero is a false positive: window is at least 1 and the loop starts at window.
+
+expected_verdict: approve

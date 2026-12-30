@@ -44,43 +44,56 @@ def incomplete_reason(result: dict[str, Any]) -> str | None:
     return None
 
 
-def score(fixture: dict[str, Any], result: dict[str, Any]) -> dict[str, Any]:
-    findings: list[dict[str, Any]] = result["findings"]
+def rule_verdict(findings: list[dict[str, Any]]) -> str:
+    """The verdict that the rules in the aggregator prompt give for these findings."""
+    severities = {f.get("severity") for f in findings}
+    if severities & {"critical", "high"}:
+        return "request_changes"
+    return "comment" if "medium" in severities else "approve"
+
+
+def _compare(fixture: dict[str, Any], findings: list[dict[str, Any]], verdict: str) -> dict[str, Any]:
     expected: list[dict[str, Any]] = fixture["expected_findings"]
-    matched = sum(any(finding_matches(f, e) for f in findings) for e in expected)
-    unexpected = [f for f in findings if not any(finding_matches(f, e) for e in expected)]
-    verdict = result["final_review"]["verdict"]
     return {
         "expected_findings": len(expected),
-        "matched_findings": matched,
+        "matched_findings": sum(any(finding_matches(f, e) for f in findings) for e in expected),
         "produced_findings": len(findings),
-        "unexpected_findings": len(unexpected),
-        "expected_verdict": fixture["expected_verdict"],
+        "unexpected_findings": sum(not any(finding_matches(f, e) for e in expected) for f in findings),
         "produced_verdict": verdict,
         "verdict_correct": verdict == fixture["expected_verdict"],
-        "findings": [
-            {k: f.get(k) for k in
-             ("specialist", "severity", "file_path", "line_start", "line_end", "title")}
-            for f in findings
-        ],
     }
 
 
-def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
-    """Aggregate the scored rows. A ratio with nothing to measure is None, not 0 or 1."""
-    scored = [r for r in rows if r["status"] == "scored"]
+def _listed(findings: list[dict[str, Any]], *extra: str) -> list[dict[str, Any]]:
+    keys = ("specialist", "severity", "file_path", "line_start", "line_end", "title", *extra)
+    return [{k: f.get(k) for k in keys} for f in findings]
+
+
+def score(fixture: dict[str, Any], result: dict[str, Any]) -> dict[str, Any]:
+    """Score what a review publishes, and the same review before its findings were verified."""
+    proposed: list[dict[str, Any]] = result["findings"]
+    verified = result.get("verified_findings")
+    findings = proposed if verified is None else verified
+    return {
+        **_compare(fixture, findings, result["final_review"]["verdict"]),
+        "expected_verdict": fixture["expected_verdict"],
+        "before_verification": _compare(fixture, proposed, rule_verdict(proposed)),
+        "findings": _listed(findings),
+        "dismissed": _listed(result.get("dismissed_findings") or [], "dismissed_because"),
+    }
+
+
+def _totals(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """Add up scored rows. A ratio with nothing to measure is None, not 0 or 1."""
 
     def total(key: str) -> int:
-        return sum(r[key] for r in scored)
+        return sum(r[key] for r in rows)
 
     def ratio(part: int, whole: int) -> float | None:
         return round(part / whole, 3) if whole else None
 
     produced = total("produced_findings")
     return {
-        "fixtures": len(rows),
-        "scored": len(scored),
-        "incomplete": len(rows) - len(scored),
         "expected_findings": total("expected_findings"),
         "matched_findings": total("matched_findings"),
         "recall": ratio(total("matched_findings"), total("expected_findings")),
@@ -88,7 +101,26 @@ def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "unexpected_findings": total("unexpected_findings"),
         "precision": ratio(produced - total("unexpected_findings"), produced),
         "correct_verdicts": total("verdict_correct"),
-        "verdict_accuracy": ratio(total("verdict_correct"), len(scored)),
+        "verdict_accuracy": ratio(total("verdict_correct"), len(rows)),
+    }
+
+
+def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    scored = [r for r in rows if r["status"] == "scored"]
+    clean = [r for r in scored if not r["expected_findings"]]
+    return {
+        "fixtures": len(rows),
+        "scored": len(scored),
+        "incomplete": len(rows) - len(scored),
+        **_totals(scored),
+        "clean_examples": len(clean),
+        "clean_examples_not_approved": sum(not r["verdict_correct"] for r in clean),
+        "before_verification": {
+            **_totals([r["before_verification"] for r in scored]),
+            "clean_examples_not_approved": sum(
+                not r["before_verification"]["verdict_correct"] for r in clean
+            ),
+        },
         "median_latency_s": round(median(r["latency_s"] for r in scored), 1) if scored else None,
         "estimated_cost_usd": round(sum(r.get("estimated_cost_usd", 0) for r in rows), 4),
     }

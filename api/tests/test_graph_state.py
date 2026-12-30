@@ -10,7 +10,7 @@ def test_all_required_keys_present() -> None:
     expected_keys = {
         "run_id", "project_id", "pr_url", "pr_head_sha", "pr_base_sha",
         "locale", "enabled_specialists", "plan", "changed_files",
-        "findings", "specialist_errors", "final_review",
+        "findings", "specialist_errors", "final_review", "verified_findings", "dismissed_findings",
         "total_input_tokens", "total_output_tokens",
         "github_installation_id", "repo_full_name", "severity_threshold",
     }

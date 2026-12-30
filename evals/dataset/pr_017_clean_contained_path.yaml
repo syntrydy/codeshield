@@ -1,0 +1,33 @@
+id: pr_017_clean_contained_path
+description: >
+  Opens a file named by the caller after checking that it stays inside the reports folder.
+  A correct change: no issue should be found.
+
+pr_url: https://github.com/codeshield-eval/fixtures/pull/17
+pr_head_sha: "fixture-sha-017"
+pr_base_sha: "fixture-sha-000"
+locale: en
+enabled_specialists: [security, correctness, performance, style]
+
+changed_files:
+  - path: storage/reports.py
+    content: |
+      from pathlib import Path
+
+      REPORTS_DIR = Path("/srv/reports").resolve()
+
+
+      def read_report(name: str) -> bytes:
+          """Return the content of a report. Raise FileNotFoundError if there is none."""
+          path = (REPORTS_DIR / name).resolve()
+          if not path.is_relative_to(REPORTS_DIR) or not path.is_file():
+              raise FileNotFoundError(name)
+          return path.read_bytes()
+
+expected_findings: []
+
+negative_findings:
+  - description: >
+      Reporting path traversal is a false positive: the resolved path must be inside REPORTS_DIR.
+
+expected_verdict: approve

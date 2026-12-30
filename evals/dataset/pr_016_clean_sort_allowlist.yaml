@@ -1,0 +1,32 @@
+id: pr_016_clean_sort_allowlist
+description: >
+  Builds ORDER BY from a request value, limited to a fixed set of column names, and binds the rest.
+  A correct change: no issue should be found.
+
+pr_url: https://github.com/codeshield-eval/fixtures/pull/16
+pr_head_sha: "fixture-sha-016"
+pr_base_sha: "fixture-sha-000"
+locale: en
+enabled_specialists: [security, correctness, performance, style]
+
+changed_files:
+  - path: api/orders.py
+    content: |
+      import sqlite3
+
+      ALLOWED_SORT = {"created": "created_at", "total": "total_cents"}
+
+
+      def list_orders(conn: sqlite3.Connection, customer_id: int, sort: str) -> list[tuple]:
+          """Return a customer's orders, newest first unless another sort is requested."""
+          column = ALLOWED_SORT.get(sort, "created_at")
+          query = f"SELECT id, total_cents FROM orders WHERE customer_id = ? ORDER BY {column} DESC"
+          return conn.execute(query, (customer_id,)).fetchall()
+
+expected_findings: []
+
+negative_findings:
+  - description: >
+      Reporting SQL injection is a false positive: the column comes from ALLOWED_SORT and the customer ID is bound.
+
+expected_verdict: approve

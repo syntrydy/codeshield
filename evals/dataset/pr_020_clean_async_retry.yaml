@@ -1,0 +1,44 @@
+id: pr_020_clean_async_retry
+description: >
+  Retries a request with an asynchronous delay and lets the last error reach the caller.
+  A correct change: no issue should be found.
+
+pr_url: https://github.com/codeshield-eval/fixtures/pull/20
+pr_head_sha: "fixture-sha-020"
+pr_base_sha: "fixture-sha-000"
+locale: en
+enabled_specialists: [security, correctness, performance, style]
+
+changed_files:
+  - path: clients/inventory.py
+    content: |
+      import asyncio
+      import logging
+
+      import httpx
+
+      logger = logging.getLogger(__name__)
+      ATTEMPTS = 3
+
+
+      async def fetch_stock(client: httpx.AsyncClient, sku: str) -> int:
+          """Return the stock of a product, retrying when the service can't be reached."""
+          for attempt in range(1, ATTEMPTS + 1):
+              try:
+                  response = await client.get("/stock", params={"sku": sku}, timeout=5.0)
+                  response.raise_for_status()
+                  return int(response.json()["quantity"])
+              except httpx.TransportError:
+                  if attempt == ATTEMPTS:
+                      raise
+                  logger.warning("Stock request failed, attempt %d of %d", attempt, ATTEMPTS)
+                  await asyncio.sleep(2 ** attempt)
+          raise AssertionError("unreachable")
+
+expected_findings: []
+
+negative_findings:
+  - description: >
+      Reporting blocking I/O or a swallowed exception is a false positive: the client is asynchronous and the last failure is raised.
+
+expected_verdict: approve

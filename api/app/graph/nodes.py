@@ -1,4 +1,4 @@
-"""LangGraph node implementations: planner, specialist wrapper, aggregator."""
+"""LangGraph node implementations: planner, specialist wrapper, verifier, aggregator."""
 
 from __future__ import annotations
 
@@ -16,14 +16,15 @@ from langchain_openai import ChatOpenAI
 from app.core.config import get_settings
 from app.graph.prompts import get_prompt
 from app.graph.state import ReviewState
-from app.graph.tools import ALL_TOOLS, set_github_context
+from app.graph.tools import ALL_TOOLS, GitHubError, fetch_file, set_github_context
+from app.graph.verification import apply_decisions, relevant_code
 
 logger = logging.getLogger(__name__)
 
 _MAX_TOOL_ITERATIONS = 6
 
 
-# Model split: gpt-4o for planner + aggregator (judgment calls),
+# Model split: gpt-4o for planner, verifier + aggregator (judgment calls),
 # gpt-4o-mini for the 4 specialists (they fan out in parallel and were
 # blowing the gpt-4o TPM cap on Tier 1). See CLAUDE.md rule on LLM choice.
 _PRIMARY_MODEL = "gpt-4o"
@@ -257,20 +258,86 @@ def _run_specialist(specialist_name: str, state: ReviewState) -> dict[str, Any]:
     }
 
 
+def verifier_node(state: ReviewState) -> dict[str, Any]:
+    """Check every finding against the code, and drop those it contradicts or repeats.
+
+    If this stage fails, every finding is kept and the error is recorded: a review with
+    false alarms is safer than one that silently lost a real problem.
+    """
+    findings = state["findings"]
+    if not findings:
+        return {"verified_findings": [], "dismissed_findings": []}
+
+    _t0 = time.perf_counter()
+    input_tokens = output_tokens = 0
+    try:
+        set_github_context(
+            installation_id=state["github_installation_id"],
+            repo_full_name=state["repo_full_name"],
+            pr_head_sha=state["pr_head_sha"],
+            pr_url=state["pr_url"],
+        )
+        sections = []
+        for path in dict.fromkeys(f["file_path"] for f in findings if f.get("file_path")):
+            try:
+                code = relevant_code(fetch_file(path), [f for f in findings if f.get("file_path") == path])
+            except GitHubError as exc:
+                code = str(exc)
+            sections.append(f"### {path}\n{code}")
+        listed = [{"id": i, **finding} for i, finding in enumerate(findings)]
+        user_msg = "Code:\n" + "\n\n".join(sections) + "\n\nFindings:\n" + json.dumps(listed)
+
+        system = get_prompt("verifier").format(locale=state["locale"])
+        response: AIMessage = _get_llm().invoke([SystemMessage(content=system), HumanMessage(content=user_msg)])  # type: ignore[assignment]
+        usage: dict[str, Any] = response.usage_metadata or {}  # type: ignore[assignment]
+        input_tokens, output_tokens = usage.get("input_tokens", 0), usage.get("output_tokens", 0)
+        kept, dismissed = apply_decisions(findings, _extract_json(str(response.content))["decisions"])
+        errors = []
+    except Exception as exc:
+        logger.error("Verifier failed, keeping all findings", extra={"run_id": state["run_id"], "error": str(exc)})
+        kept, dismissed = findings, []
+        errors = [{"specialist": "verifier", "error": f"{type(exc).__name__}: {exc}"}]
+
+    logger.info(
+        "Verifier complete",
+        extra={
+            "run_id": state["run_id"],
+            "kept": len(kept),
+            "dismissed": len(dismissed),
+            "duration_ms": round((time.perf_counter() - _t0) * 1000),
+        },
+    )
+    return {
+        "verified_findings": kept,
+        "dismissed_findings": dismissed,
+        "specialist_errors": errors,
+        "total_input_tokens": input_tokens,
+        "total_output_tokens": output_tokens,
+    }
+
+
+def reviewed_findings(state: ReviewState | dict[str, Any]) -> list[dict[str, Any]]:
+    """The findings to publish: the verified ones, or all of them if none were verified."""
+    verified = state.get("verified_findings")
+    findings: list[dict[str, Any]] = state.get("findings") or []
+    return findings if verified is None else verified
+
+
 def aggregator_node(state: ReviewState) -> dict[str, Any]:
     """Call the LLM with the aggregator prompt to deduplicate, rank, and summarise findings.
 
     Produces the final review object with verdict, summary, and cleaned finding list.
     """
+    findings = reviewed_findings(state)
     logger.info(
         "Aggregator started",
-        extra={"run_id": state["run_id"], "findings_count": len(state["findings"])},
+        extra={"run_id": state["run_id"], "findings_count": len(findings)},
     )
     _t0 = time.perf_counter()
 
     system_template = get_prompt("aggregator")
     system = system_template.format(
-        findings=json.dumps(state["findings"]),
+        findings=json.dumps(findings),
         plan=json.dumps(state["plan"]),
         locale=state["locale"],
     )
@@ -287,14 +354,14 @@ def aggregator_node(state: ReviewState) -> dict[str, Any]:
         final_review: dict[str, Any] = {
             "summary": parsed.get("summary", ""),
             "verdict": parsed.get("verdict", "comment"),
-            "findings": parsed.get("findings", state["findings"]),
+            "findings": parsed.get("findings", findings),
         }
     except (json.JSONDecodeError, AttributeError, TypeError) as exc:
         logger.warning("Aggregator JSON parse failed, using raw findings", extra={"error": str(exc)})
         final_review = {
             "summary": "Review complete.",
             "verdict": "comment",
-            "findings": state["findings"],
+            "findings": findings,
         }
 
     logger.info(

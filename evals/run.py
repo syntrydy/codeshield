@@ -92,6 +92,8 @@ def review(fixture: Fixture) -> tuple[dict[str, Any], set[str]]:
         "changed_files": [],
         "findings": [],
         "specialist_errors": [],
+        "verified_findings": None,
+        "dismissed_findings": [],
         "final_review": None,
         "total_input_tokens": 0,
         "total_output_tokens": 0,
@@ -149,7 +151,7 @@ def build_report(rows: list[dict[str, Any]]) -> dict[str, Any]:
     return {
         "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "revision": _revision(),
-        "models": {"planner_and_aggregator": _PRIMARY_MODEL, "specialists": _SPECIALIST_MODEL},
+        "models": {"planner_verifier_aggregator": _PRIMARY_MODEL, "specialists": _SPECIALIST_MODEL},
         "summary": summarize(rows),
         "fixtures": rows,
     }
@@ -178,6 +180,9 @@ def _print_summary(summary: dict[str, Any]) -> None:
     print(f"  Precision         {ratio(summary['precision'])} "
           f"({summary['unexpected_findings']} unexpected findings)")
     print(f"  Verdict accuracy  {ratio(summary['verdict_accuracy'])}")
+    before = summary["before_verification"]
+    print(f"  Before the check  recall {ratio(before['recall'])}, "
+          f"{before['unexpected_findings']} unexpected, verdicts {ratio(before['verdict_accuracy'])}")
     print(f"  Estimated cost    ${summary['estimated_cost_usd']:.4f}")
 
 

@@ -27,6 +27,10 @@ class ReviewState(TypedDict):
     findings: Annotated[list[dict[str, Any]], add]
     specialist_errors: Annotated[list[dict[str, Any]], add]
 
+    # ── Verifier output — None until the verifier has run ─────────────────────
+    verified_findings: list[dict[str, Any]] | None
+    dismissed_findings: list[dict[str, Any]]  # each with a "dismissed_because" reason
+
     # ── Token accumulators — int + add reducer sums across parallel branches ──
     total_input_tokens: Annotated[int, add]
     total_output_tokens: Annotated[int, add]

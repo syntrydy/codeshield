@@ -10,6 +10,7 @@ import time
 from datetime import UTC, datetime
 
 from app.graph.graph import compiled_graph
+from app.graph.nodes import reviewed_findings
 from app.graph.state import ReviewState
 
 logger = logging.getLogger(__name__)
@@ -162,6 +163,8 @@ def run_review(
             "changed_files": [],
             "findings": [],
             "specialist_errors": [],
+            "verified_findings": None,
+            "dismissed_findings": [],
             "final_review": None,
             "total_input_tokens": 0,
             "total_output_tokens": 0,
@@ -179,11 +182,14 @@ def run_review(
             total_cost = _estimate_cost(total_input, total_output)
 
         final_review = result.get("final_review") or {}
-        findings: list[dict] = result.get("findings", [])  # type: ignore[type-arg]
+        findings = reviewed_findings(result)
+        dismissed = result.get("dismissed_findings") or []
         findings_count = len(findings)
         errors = result.get("specialist_errors", [])
 
         _insert_findings(run_id, findings)
+        if dismissed:
+            _emit_event(run_id, "findings.dismissed", {"findings": dismissed})
         _update_run_status(run_id, "completed", {
             "total_input_tokens": total_input,
             "total_output_tokens": total_output,

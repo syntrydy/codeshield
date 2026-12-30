@@ -485,3 +485,37 @@ def test_review_pr_graph_failure_saves_partial_cost(
     assert extra["total_input_tokens"] == 50_000
     assert extra["total_output_tokens"] == 10_000
     assert extra["total_cost_usd"] > 0
+
+
+# ── Dismissed findings ───────────────────────────────────────────────────────
+
+@patch("app.worker.tasks.compiled_graph")
+@patch("app.core.supabase.get_service_client")
+@patch("app.core.github.create_check_run", return_value=99)
+@patch("app.core.github.update_check_run")
+def test_dismissed_findings_are_recorded_but_not_published(
+    mock_update_cr: MagicMock, _mock_create_cr: MagicMock, mock_sb: MagicMock, mock_graph: MagicMock
+) -> None:
+    mock_sb.return_value = client = _make_sb_mock()
+    kept = {"title": "Unused import", "severity": "low", "file_path": "a.py", "line_start": 1}
+    wrong = {"title": "Null dereference", "severity": "high", "file_path": "a.py", "line_start": 9}
+    dismissed = {**wrong, "dismissed_because": "Line 8 checks it."}
+    mock_graph.stream.return_value = iter([{
+        **_graph_result("approve", findings=[kept, wrong]),
+        "verified_findings": [kept],
+        "dismissed_findings": [dismissed],
+    }])
+
+    result = run_review(
+        run_id=_RUN_ID, project_id=_PROJECT_ID, installation_id=_INSTALLATION_ID,
+        repo_full_name=_REPO, pr_url=_PR_URL, pr_head_sha=_PR_HEAD, pr_base_sha=_PR_BASE,
+        locale="en", enabled_specialists=["security"],
+    )
+
+    assert result["findings_count"] == 1
+    final = mock_update_cr.call_args.kwargs
+    assert final["conclusion"] == "success"
+    assert [a["title"] for a in final["annotations"]] == ["Unused import"]
+    inserted = [call.args[0] for call in client.table("run_events").insert.call_args_list]
+    assert {"run_id": _RUN_ID, "event_type": "findings.dismissed",
+            "payload": {"findings": [dismissed]}} in inserted

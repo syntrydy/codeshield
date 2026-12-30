@@ -1,11 +1,11 @@
-"""LangGraph graph assembly: wires planner → fan-out specialists → aggregator."""
+"""LangGraph graph assembly: wires planner → fan-out specialists → verifier → aggregator."""
 
 from typing import Any
 
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Send
 
-from app.graph.nodes import aggregator_node, planner_node, safe_specialist
+from app.graph.nodes import aggregator_node, planner_node, safe_specialist, verifier_node
 from app.graph.state import ReviewState
 
 _SPECIALISTS = ["security", "correctness", "performance", "style"]
@@ -27,6 +27,7 @@ def _build_graph() -> Any:
 
     # Nodes
     builder.add_node("planner", planner_node)
+    builder.add_node("verifier", verifier_node)
     builder.add_node("aggregator", aggregator_node)
 
     # One specialist node handles all specialist names; routing via _specialist key
@@ -37,7 +38,8 @@ def _build_graph() -> Any:
     builder.add_edge(START, "planner")
     builder.add_conditional_edges("planner", _route_to_specialists)  # type: ignore[arg-type]
     for specialist in _SPECIALISTS:
-        builder.add_edge(f"specialist_{specialist}", "aggregator")
+        builder.add_edge(f"specialist_{specialist}", "verifier")
+    builder.add_edge("verifier", "aggregator")
     builder.add_edge("aggregator", END)
 
     return builder.compile()

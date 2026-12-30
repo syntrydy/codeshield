@@ -1,0 +1,41 @@
+id: pr_018_clean_locked_cache
+description: >
+  Shares a cache between threads and holds a lock for every read and write.
+  A correct change: no issue should be found.
+
+pr_url: https://github.com/codeshield-eval/fixtures/pull/18
+pr_head_sha: "fixture-sha-018"
+pr_base_sha: "fixture-sha-000"
+locale: en
+enabled_specialists: [security, correctness, performance, style]
+
+changed_files:
+  - path: services/rates.py
+    content: |
+      import threading
+      from collections.abc import Callable
+
+      _lock = threading.Lock()
+      _rates: dict[str, float] = {}
+
+
+      def get_rate(currency: str, load: Callable[[str], float]) -> float:
+          """Return the rate of a currency, loading it on first use."""
+          with _lock:
+              if currency not in _rates:
+                  _rates[currency] = load(currency)
+              return _rates[currency]
+
+
+      def clear_rates() -> None:
+          """Forget every loaded rate."""
+          with _lock:
+              _rates.clear()
+
+expected_findings: []
+
+negative_findings:
+  - description: >
+      Reporting a race condition is a false positive: every access to _rates holds _lock.
+
+expected_verdict: approve

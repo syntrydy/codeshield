@@ -31,10 +31,11 @@ flowchart LR
   P --> S2[Correctness]
   P --> S3[Performance]
   P --> S4[Style]
-  S1 --> A[Aggregator]
-  S2 --> A
-  S3 --> A
-  S4 --> A
+  S1 --> V[Verifier]
+  S2 --> V
+  S3 --> V
+  S4 --> V
+  V --> A[Aggregator]
   A --> C[GitHub Check Run]
   A --> D[(Supabase)]
   D --> UI[React dashboard]
@@ -45,8 +46,9 @@ A specialist runs only if the project enables it and the planner doesn't skip it
 ### Engineering decisions
 
 - **One failed specialist doesn't stop the review.** [`safe_specialist`](api/app/graph/nodes.py) records the error and returns no findings. The cost is that an empty list can mean "clean" or "failed", so read `specialist_errors` with it.
+- **Findings are checked before they are published.** The [verifier](api/app/graph/verification.py) rereads the code and removes findings that it contradicts, that name no consequence, or that repeat another. When it is unsure or fails, the finding stays. Dismissed findings are recorded as a run event with a reason.
 - **Parallel results are merged, not overwritten.** The [review state](api/app/graph/state.py) uses reducers for findings, errors and token counts.
-- **Two model sizes.** GPT-4o plans and aggregates. GPT-4o mini runs the specialists, to stay within rate limits. Claude is an optional fallback when an Anthropic key is set.
+- **Two model sizes.** GPT-4o plans, verifies and aggregates. GPT-4o mini runs the specialists, to stay within rate limits. Claude is an optional fallback when an Anthropic key is set.
 - **Retries skip finished runs.** The [worker](api/app/worker/tasks.py) checks the run status before it starts.
 
 ## Stack
@@ -117,7 +119,7 @@ The [dataset](evals/README.md) has 15 labeled examples. Fourteen contain one kno
 
 ```bash
 make eval         # the first 3 examples
-make eval-full    # all 15
+make eval-full    # all 20
 ```
 
 You need an `OPENAI_API_KEY` in your environment or in `.env`. Each run calls the paid OpenAI API. It uses nothing else: GitHub is simulated, and Supabase and LangSmith are switched off.
@@ -163,6 +165,7 @@ Applying this creates billable AWS resources, and the nightly evaluation calls t
 ## Known limitations
 
 - Most findings match no label, and it can block a correct change.
+- The verifier can dismiss a real problem. It also reads the code under review, so text in a pull request could try to influence it.
 - The worker marks a run complete before the last GitHub update, so a completed run doesn't prove that the check appeared.
 - Model output is parsed from text. An unreadable answer becomes an empty list of findings.
 - All CodeBuild projects share a role with `AdministratorAccess`, and Terraform applies automatically on `main`. Narrow both before using this in your own account.
