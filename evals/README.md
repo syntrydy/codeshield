@@ -32,6 +32,8 @@ The run uses the prompts in this repository, not the LangSmith Hub, so a result 
 
 ## Metrics
 
+`flagged_findings` counts serious findings that the verifier dismissed but left in the summary for a person to confirm. `matched_or_flagged` counts known issues that a reader would see either way.
+
 Each review is scored twice: what it publishes, and what the specialists proposed before the verifier checked it (`before_verification`). Both come from the same model answers, so the difference is the effect of the verifier.
 
 | Metric | Meaning |
@@ -65,7 +67,7 @@ negative_findings:            # notes for a person reading the results, not scor
 expected_verdict: request_changes   # approve | comment | request_changes
 ```
 
-The verdict follows the rules in the aggregator prompt: `request_changes` for a critical or high issue, `comment` for medium, `approve` otherwise. The tests check this, the line numbers, and that no code comment gives the answer away.
+The verdict is computed from the worst finding: `request_changes` for a critical or high issue, `comment` for medium, `approve` otherwise. The tests check this, the line numbers, and that no code comment gives the answer away.
 
 ## Earlier results
 

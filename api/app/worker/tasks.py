@@ -12,6 +12,7 @@ from datetime import UTC, datetime
 from app.graph.graph import compiled_graph
 from app.graph.nodes import reviewed_findings
 from app.graph.state import ReviewState
+from app.graph.verification import confirmation_notes
 
 logger = logging.getLogger(__name__)
 
@@ -207,6 +208,8 @@ def run_review(
                 conclusion = map_verdict_to_conclusion(findings)
                 annotations = findings_to_annotations(findings, severity_threshold)
                 summary = final_review.get("summary", f"Review complete. {findings_count} finding(s) found.")
+                if notes := confirmation_notes(dismissed, locale):
+                    summary = f"{summary}\n\n{notes}"
                 update_check_run(
                     installation_id=installation_id,
                     repo_full_name=repo_full_name,

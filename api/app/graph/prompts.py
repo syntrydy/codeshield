@@ -428,14 +428,11 @@ Locale: {locale}
 Respond with a JSON object only (no markdown fences):
 {{
   "summary": "<2-3 paragraph review summary in {locale}>",
-  "verdict": "approve|request_changes|comment",
   "findings": [ <deduplicated, ranked finding objects> ]
 }}
 
-Verdict rules:
-- `request_changes` if any finding has severity `critical` or `high`
-- `comment` if the worst finding is `medium`
-- `approve` if all findings are `low` or `info`, or there are no findings
+The user message gives the verdict, computed from the worst finding: `request_changes` for
+critical or high, `comment` for medium, `approve` otherwise. The summary must agree with it.
 
 Technical terms stay in English even when locale is fr.\
 """,

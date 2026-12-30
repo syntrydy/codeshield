@@ -189,13 +189,23 @@ def test_aggregator_returns_verdict() -> None:
     assert "summary" in result["final_review"]
 
 
+def test_aggregator_ignores_a_verdict_that_contradicts_the_findings() -> None:
+    state = {**_aggregator_state(), "verified_findings": []}
+    fake_llm = FakeListChatModel(responses=['{"summary": "Blocked.", "verdict": "request_changes"}'])
+
+    with patch("app.graph.nodes._get_llm", return_value=fake_llm):
+        result = aggregator_node(state)  # type: ignore[arg-type]
+
+    assert result["final_review"]["verdict"] == "approve"
+
+
 def test_aggregator_fallback_on_bad_json() -> None:
     fake_llm = FakeListChatModel(responses=["oops not json"])
 
     with patch("app.graph.nodes._get_llm", return_value=fake_llm):
         result = aggregator_node(_aggregator_state())
 
-    assert result["final_review"]["verdict"] == "comment"
+    assert result["final_review"]["verdict"] == "request_changes"
     assert result["final_review"]["findings"] == _aggregator_state()["findings"]
 
 

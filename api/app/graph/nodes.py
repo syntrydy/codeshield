@@ -19,9 +19,11 @@ from app.graph.state import ReviewState
 from app.graph.tools import ALL_TOOLS, GitHubError, fetch_file, set_github_context
 from app.graph.verification import (
     apply_decisions,
+    dismiss_after_check,
     dismissal_reason,
     needs_own_check,
     relevant_code,
+    verdict_for,
 )
 
 logger = logging.getLogger(__name__)
@@ -311,7 +313,7 @@ def _verify(state: ReviewState, usage: dict[str, int]) -> tuple[list[dict[str, A
         check = _extract_json(count(answer))  # type: ignore[arg-type]
         if reason := dismissal_reason(check, files[finding["file_path"]]):
             removed.add(id(finding))
-            dismissed.append({**finding, "dismissed_because": reason})
+            dismissed.append(dismiss_after_check(finding, reason))
     return [f for f in kept if id(f) not in removed], dismissed
 
 
@@ -369,7 +371,7 @@ def reviewed_findings(state: ReviewState | dict[str, Any]) -> list[dict[str, Any
 def aggregator_node(state: ReviewState) -> dict[str, Any]:
     """Call the LLM with the aggregator prompt to deduplicate, rank, and summarise findings.
 
-    Produces the final review object with verdict, summary, and cleaned finding list.
+    The model writes the summary. The verdict is computed from the findings.
     """
     findings = reviewed_findings(state)
     logger.info(
@@ -378,6 +380,7 @@ def aggregator_node(state: ReviewState) -> dict[str, Any]:
     )
     _t0 = time.perf_counter()
 
+    verdict = verdict_for(findings)
     system_template = get_prompt("aggregator")
     system = system_template.format(
         findings=json.dumps(findings),
@@ -386,7 +389,7 @@ def aggregator_node(state: ReviewState) -> dict[str, Any]:
     )
 
     llm = _get_llm()
-    agg_resp: AIMessage = llm.invoke([SystemMessage(content=system), HumanMessage(content="Produce the final review.")])  # type: ignore[assignment]
+    agg_resp: AIMessage = llm.invoke([SystemMessage(content=system), HumanMessage(content=f"The verdict is `{verdict}`. Produce the final review.")])  # type: ignore[assignment]
 
     agg_meta: dict[str, Any] = agg_resp.usage_metadata or {}  # type: ignore[assignment]
     input_tokens: int = agg_meta.get("input_tokens", 0)
@@ -396,14 +399,14 @@ def aggregator_node(state: ReviewState) -> dict[str, Any]:
         parsed = _extract_json(str(agg_resp.content))
         final_review: dict[str, Any] = {
             "summary": parsed.get("summary", ""),
-            "verdict": parsed.get("verdict", "comment"),
+            "verdict": verdict,
             "findings": parsed.get("findings", findings),
         }
     except (json.JSONDecodeError, AttributeError, TypeError) as exc:
         logger.warning("Aggregator JSON parse failed, using raw findings", extra={"error": str(exc)})
         final_review = {
             "summary": "Review complete.",
-            "verdict": "comment",
+            "verdict": verdict,
             "findings": findings,
         }
 

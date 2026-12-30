@@ -46,7 +46,8 @@ A specialist runs only if the project enables it and the planner doesn't skip it
 ### Engineering decisions
 
 - **One failed specialist doesn't stop the review.** [`safe_specialist`](api/app/graph/nodes.py) records the error and returns no findings. The cost is that an empty list can mean "clean" or "failed", so read `specialist_errors` with it.
-- **Findings are checked before they are published.** The [verifier](api/app/graph/verification.py) rereads the code and removes findings that it contradicts, that name no consequence, or that repeat another. Each medium or higher finding gets its own check, and "the code already prevents this" counts only with a quoted line that exists. When it is unsure or fails, the finding stays. Dismissed findings are recorded as a run event with a reason.
+- **Findings are checked before they are published.** The [verifier](api/app/graph/verification.py) rereads the code and removes findings that it contradicts, that name no consequence, or that repeat another. Each medium or higher finding gets its own check, and "the code already prevents this" counts only with a quoted line that exists. When it is unsure or fails, the finding stays. Dismissed findings are recorded as a run event with a reason, and high or critical ones stay in the summary for a person to confirm.
+- **The verdict is computed, not chosen by a model.** It follows from the worst published finding, so the two can't disagree.
 - **Parallel results are merged, not overwritten.** The [review state](api/app/graph/state.py) uses reducers for findings, errors and token counts.
 - **Two model sizes.** GPT-4o plans, verifies and aggregates. GPT-4o mini runs the specialists, to stay within rate limits. Claude is an optional fallback when an Anthropic key is set.
 - **Retries skip finished runs.** The [worker](api/app/worker/tasks.py) checks the run status before it starts.

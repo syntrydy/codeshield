@@ -493,13 +493,13 @@ def test_review_pr_graph_failure_saves_partial_cost(
 @patch("app.core.supabase.get_service_client")
 @patch("app.core.github.create_check_run", return_value=99)
 @patch("app.core.github.update_check_run")
-def test_dismissed_findings_are_recorded_but_not_published(
+def test_a_dismissed_serious_finding_is_noted_without_blocking(
     mock_update_cr: MagicMock, _mock_create_cr: MagicMock, mock_sb: MagicMock, mock_graph: MagicMock
 ) -> None:
     mock_sb.return_value = client = _make_sb_mock()
     kept = {"title": "Unused import", "severity": "low", "file_path": "a.py", "line_start": 1}
     wrong = {"title": "Null dereference", "severity": "high", "file_path": "a.py", "line_start": 9}
-    dismissed = {**wrong, "dismissed_because": "Line 8 checks it."}
+    dismissed = {**wrong, "dismissed_because": "Line 8 checks it.", "needs_confirmation": True}
     mock_graph.stream.return_value = iter([{
         **_graph_result("approve", findings=[kept, wrong]),
         "verified_findings": [kept],
@@ -515,6 +515,7 @@ def test_dismissed_findings_are_recorded_but_not_published(
     assert result["findings_count"] == 1
     final = mock_update_cr.call_args.kwargs
     assert final["conclusion"] == "success"
+    assert "Please confirm" in final["summary"] and "Null dereference" in final["summary"]
     assert [a["title"] for a in final["annotations"]] == ["Unused import"]
     inserted = [call.args[0] for call in client.table("run_events").insert.call_args_list]
     assert {"run_id": _RUN_ID, "event_type": "findings.dismissed",

@@ -1,4 +1,4 @@
-"""Pure helpers for the verification stage: which code to show, and how to apply its decisions."""
+"""Pure helpers for the end of a review: verification decisions, notes and the verdict."""
 
 from __future__ import annotations
 
@@ -14,6 +14,14 @@ _MIN_QUOTE_CHARS = 5
 def _severity_rank(finding: Finding) -> int:
     severity = finding.get("severity")
     return _SEVERITIES.index(severity) if severity in _SEVERITIES else 0
+
+
+def verdict_for(findings: list[Finding]) -> str:
+    """The verdict follows from the worst finding, so it can't contradict the list."""
+    worst = max((_severity_rank(f) for f in findings), default=0)
+    if worst >= _SEVERITIES.index("high"):
+        return "request_changes"
+    return "comment" if worst == _SEVERITIES.index("medium") else "approve"
 
 
 def needs_own_check(finding: Finding) -> bool:
@@ -111,3 +119,30 @@ def dismissal_reason(check: dict[str, Any], content: str) -> str | None:
     if outcome == "prevented" and _is_quoted_from(check.get("protecting_line"), content):
         return f"{reason} Prevented by: {str(check['protecting_line']).strip()}"
     return reason if outcome == "unfounded" else None
+
+
+def dismiss_after_check(finding: Finding, reason: str) -> Finding:
+    """Record a dismissal. A high or critical finding stays visible for a person to confirm."""
+    serious = _severity_rank(finding) >= _SEVERITIES.index("high")
+    return {**finding, "dismissed_because": reason, "needs_confirmation": serious}
+
+
+_NOTES = {
+    "en": ("Please confirm", "The verifier thinks the code already handles these. It can be wrong, "
+           "and they don't affect the verdict."),
+    "fr": ("À confirmer", "Le vérificateur pense que le code traite déjà ces points. Il peut se tromper, "
+           "et ils ne changent pas le verdict."),
+}
+
+
+def confirmation_notes(dismissed: list[Finding], locale: str) -> str:
+    """Markdown that lists the serious findings the verifier dismissed, or an empty string."""
+    flagged = [f for f in dismissed if f.get("needs_confirmation")]
+    if not flagged:
+        return ""
+    title, introduction = _NOTES.get(locale, _NOTES["en"])
+    lines = [f"### {title}", "", introduction, ""]
+    for f in flagged:
+        place = f"`{f.get('file_path')}:{f.get('line_start')}`"
+        lines.append(f"- **{f.get('title')}** ({f.get('severity')}, {place}). {f['dismissed_because']}")
+    return "\n".join(lines)

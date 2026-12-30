@@ -5,6 +5,8 @@ from __future__ import annotations
 from statistics import median
 from typing import Any
 
+from app.graph.verification import verdict_for
+
 SEVERITIES = ["info", "low", "medium", "high", "critical"]
 MIN_LINE_OVERLAP = 0.5
 
@@ -44,14 +46,6 @@ def incomplete_reason(result: dict[str, Any]) -> str | None:
     return None
 
 
-def rule_verdict(findings: list[dict[str, Any]]) -> str:
-    """The verdict that the rules in the aggregator prompt give for these findings."""
-    severities = {f.get("severity") for f in findings}
-    if severities & {"critical", "high"}:
-        return "request_changes"
-    return "comment" if "medium" in severities else "approve"
-
-
 def _compare(fixture: dict[str, Any], findings: list[dict[str, Any]], verdict: str) -> dict[str, Any]:
     expected: list[dict[str, Any]] = fixture["expected_findings"]
     return {
@@ -74,12 +68,16 @@ def score(fixture: dict[str, Any], result: dict[str, Any]) -> dict[str, Any]:
     proposed: list[dict[str, Any]] = result["findings"]
     verified = result.get("verified_findings")
     findings = proposed if verified is None else verified
+    dismissed: list[dict[str, Any]] = result.get("dismissed_findings") or []
+    flagged = [f for f in dismissed if f.get("needs_confirmation")]
     return {
         **_compare(fixture, findings, result["final_review"]["verdict"]),
+        "flagged_findings": len(flagged),
+        "matched_or_flagged": _compare(fixture, findings + flagged, "")["matched_findings"],
         "expected_verdict": fixture["expected_verdict"],
-        "before_verification": _compare(fixture, proposed, rule_verdict(proposed)),
+        "before_verification": _compare(fixture, proposed, verdict_for(proposed)),
         "findings": _listed(findings),
-        "dismissed": _listed(result.get("dismissed_findings") or [], "dismissed_because"),
+        "dismissed": _listed(dismissed, "dismissed_because", "needs_confirmation"),
     }
 
 
@@ -113,6 +111,8 @@ def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "scored": len(scored),
         "incomplete": len(rows) - len(scored),
         **_totals(scored),
+        "flagged_findings": sum(r["flagged_findings"] for r in scored),
+        "matched_or_flagged": sum(r["matched_or_flagged"] for r in scored),
         "clean_examples": len(clean),
         "clean_examples_not_approved": sum(not r["verdict_correct"] for r in clean),
         "before_verification": {

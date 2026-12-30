@@ -11,7 +11,14 @@ from langchain_core.language_models.fake_chat_models import FakeListChatModel
 
 from app.graph.nodes import reviewed_findings, verifier_node
 from app.graph.tools import GitHubError
-from app.graph.verification import apply_decisions, dismissal_reason, relevant_code
+from app.graph.verification import (
+    apply_decisions,
+    confirmation_notes,
+    dismiss_after_check,
+    dismissal_reason,
+    relevant_code,
+    verdict_for,
+)
 
 
 def _finding(title: str, severity: str = "low", **extra: Any) -> dict[str, Any]:
@@ -199,3 +206,32 @@ def test_no_findings_costs_no_model_call() -> None:
 def test_an_empty_verified_list_is_not_replaced_by_the_raw_findings() -> None:
     assert reviewed_findings({"findings": [_finding("A")], "verified_findings": []}) == []
     assert _titles(reviewed_findings({"findings": [_finding("A")], "verified_findings": None})) == ["A"]
+
+
+# ── Verdict and notes ────────────────────────────────────────────────────────
+
+@pytest.mark.parametrize(("severities", "verdict"), [
+    ([], "approve"), (["info", "low"], "approve"), (["low", "medium"], "comment"),
+    (["medium", "high"], "request_changes"), (["critical"], "request_changes"),
+])
+def test_the_verdict_follows_the_worst_finding(severities: list[str], verdict: str) -> None:
+    assert verdict_for([_finding("A", s) for s in severities]) == verdict
+
+
+@pytest.mark.parametrize(("severity", "shown"), [("medium", False), ("high", True), ("critical", True)])
+def test_a_dismissed_serious_finding_stays_visible(severity: str, shown: bool) -> None:
+    notes = confirmation_notes([dismiss_after_check(_finding("Path", severity), "Line 9 checks it.")], "en")
+    assert ("**Path**" in notes and "`a.py:2`" in notes and "Line 9 checks it." in notes) is shown
+
+
+def test_notes_follow_the_language_of_the_review() -> None:
+    assert "À confirmer" in confirmation_notes([dismiss_after_check(_finding("A", "high"), "Ligne 9.")], "fr")
+
+
+def test_repeats_need_no_confirmation() -> None:
+    _, dismissed = apply_decisions(
+        [_finding("A", "high"), _finding("B", "high")],
+        [{"id": 1, "decision": "duplicate", "duplicate_of": 0}],
+    )
+    assert len(dismissed) == 1
+    assert confirmation_notes(dismissed, "en") == ""
