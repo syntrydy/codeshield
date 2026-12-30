@@ -8,7 +8,7 @@ make eval-full                           # all 25
 make eval ARGS="--fixture pr_004_xss"    # one example
 ```
 
-Run these from the repository root with `OPENAI_API_KEY` set in the environment or in `.env`. They call the paid OpenAI API and write `evals/results.json`.
+Run these from the repository root with `OPENAI_API_KEY` set in the environment or in `.env`. They call the paid OpenAI API and write `evals/results.json`, which git ignores. Copy a report worth keeping to `reports/`.
 
 ## How it works
 
@@ -26,6 +26,8 @@ flowchart LR
 | `run.py` | Runs the graph on each example and writes the report |
 | `github_stub.py` | Answers the agents' GitHub requests with the example's code, as newly added files |
 | `scoring.py` | Compares findings with labels |
+| `rescore.py` | Applies changed verdict rules to saved reports, without calling a model |
+| `reports/` | Saved results |
 | `dataset/` | The examples |
 
 The run uses the prompts in this repository, not the LangSmith Hub, so a result belongs to a commit. The Claude fallback is off, so one provider produces every answer. The labels never reach a model.

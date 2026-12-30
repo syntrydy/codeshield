@@ -1,0 +1,1397 @@
+{
+  "generated_at": "2026-12-30T14:32:04+00:00",
+  "revision": "9d4a9d57034feb37a68bfd71230257965013c63b",
+  "models": {
+    "planner_verifier_aggregator": "gpt-4o",
+    "specialists": "gpt-4o-mini"
+  },
+  "summary": {
+    "fixtures": 25,
+    "scored": 25,
+    "incomplete": 0,
+    "expected_findings": 16,
+    "matched_findings": 14,
+    "recall": 0.875,
+    "produced_findings": 36,
+    "unexpected_findings": 21,
+    "precision": 0.417,
+    "correct_verdicts": 18,
+    "verdict_accuracy": 0.72,
+    "clean_examples": 9,
+    "clean_examples_not_approved": 4,
+    "before_verification": {
+      "expected_findings": 16,
+      "matched_findings": 14,
+      "recall": 0.875,
+      "produced_findings": 73,
+      "unexpected_findings": 53,
+      "precision": 0.274,
+      "correct_verdicts": 17,
+      "verdict_accuracy": 0.68,
+      "clean_examples_not_approved": 5
+    },
+    "median_latency_s": 24.4,
+    "estimated_cost_usd": 0.6646
+  },
+  "fixtures": [
+    {
+      "fixture_id": "pr_001_sql_injection",
+      "latency_s": 26.34,
+      "input_tokens": 30401,
+      "output_tokens": 2521,
+      "estimated_cost_usd": 0.027583,
+      "files_read": [
+        "api/users.py"
+      ],
+      "status": "scored",
+      "expected_findings": 1,
+      "matched_findings": 1,
+      "produced_findings": 2,
+      "unexpected_findings": 1,
+      "produced_verdict": "request_changes",
+      "verdict_correct": true,
+      "expected_verdict": "request_changes",
+      "before_verification": {
+        "expected_findings": 1,
+        "matched_findings": 1,
+        "produced_findings": 6,
+        "unexpected_findings": 4,
+        "produced_verdict": "request_changes",
+        "verdict_correct": true
+      },
+      "findings": [
+        {
+          "specialist": "security",
+          "severity": "critical",
+          "file_path": "api/users.py",
+          "line_start": 6,
+          "line_end": 6,
+          "title": "SQL injection via string concatenation"
+        },
+        {
+          "specialist": "performance",
+          "severity": "medium",
+          "file_path": "api/users.py",
+          "line_start": 4,
+          "line_end": 8,
+          "title": "Database connection not closed"
+        }
+      ],
+      "dismissed": [
+        {
+          "specialist": "performance",
+          "severity": "high",
+          "file_path": "api/users.py",
+          "line_start": 6,
+          "line_end": 6,
+          "title": "SQL Injection Risk in username query",
+          "dismissed_because": "Same problem as: SQL injection via string concatenation"
+        },
+        {
+          "specialist": "style",
+          "severity": "low",
+          "file_path": "api/users.py",
+          "line_start": 3,
+          "line_end": 3,
+          "title": "Missing return type annotation",
+          "dismissed_because": "Line 3 misses a return type annotation, which is a style preference."
+        },
+        {
+          "specialist": "style",
+          "severity": "low",
+          "file_path": "api/users.py",
+          "line_start": 6,
+          "line_end": 6,
+          "title": "Potential SQL Injection vulnerability",
+          "dismissed_because": "Same problem as: SQL injection via string concatenation"
+        },
+        {
+          "specialist": "style",
+          "severity": "low",
+          "file_path": "api/users.py",
+          "line_start": 8,
+          "line_end": 8,
+          "title": "Return value might not be handled",
+          "dismissed_because": "Line 8 mentions a return value might not be documented, which is a suggestion for documentation improvement."
+        }
+      ]
+    },
+    {
+      "fixture_id": "pr_002_null_deref",
+      "latency_s": 20.83,
+      "input_tokens": 29440,
+      "output_tokens": 2106,
+      "estimated_cost_usd": 0.025873,
+      "files_read": [
+        "services/order.py"
+      ],
+      "status": "scored",
+      "expected_findings": 1,
+      "matched_findings": 1,
+      "produced_findings": 2,
+      "unexpected_findings": 1,
+      "produced_verdict": "request_changes",
+      "verdict_correct": true,
+      "expected_verdict": "request_changes",
+      "before_verification": {
+        "expected_findings": 1,
+        "matched_findings": 1,
+        "produced_findings": 2,
+        "unexpected_findings": 1,
+        "produced_verdict": "request_changes",
+        "verdict_correct": true
+      },
+      "findings": [
+        {
+          "specialist": "correctness",
+          "severity": "high",
+          "file_path": "services/order.py",
+          "line_start": 10,
+          "line_end": 10,
+          "title": "Null dereference: find_order may return None"
+        },
+        {
+          "specialist": "performance",
+          "severity": "low",
+          "file_path": "services/order.py",
+          "line_start": 8,
+          "line_end": 10,
+          "title": "Unnecessary re-computation of order details"
+        }
+      ],
+      "dismissed": []
+    },
+    {
+      "fixture_id": "pr_003_hardcoded_secret",
+      "latency_s": 24.44,
+      "input_tokens": 30946,
+      "output_tokens": 2879,
+      "estimated_cost_usd": 0.02886,
+      "files_read": [
+        "integrations/weather.py"
+      ],
+      "status": "scored",
+      "expected_findings": 1,
+      "matched_findings": 1,
+      "produced_findings": 3,
+      "unexpected_findings": 2,
+      "produced_verdict": "request_changes",
+      "verdict_correct": true,
+      "expected_verdict": "request_changes",
+      "before_verification": {
+        "expected_findings": 1,
+        "matched_findings": 1,
+        "produced_findings": 4,
+        "unexpected_findings": 3,
+        "produced_verdict": "request_changes",
+        "verdict_correct": true
+      },
+      "findings": [
+        {
+          "specialist": "security",
+          "severity": "high",
+          "file_path": "integrations/weather.py",
+          "line_start": 3,
+          "line_end": 3,
+          "title": "Hardcoded API Key Exposure"
+        },
+        {
+          "specialist": "security",
+          "severity": "medium",
+          "file_path": "integrations/weather.py",
+          "line_start": 6,
+          "line_end": 6,
+          "title": "Potential URL Manipulation and Injection Risk"
+        },
+        {
+          "specialist": "performance",
+          "severity": "high",
+          "file_path": "integrations/weather.py",
+          "line_start": 7,
+          "line_end": 7,
+          "title": "Blocking HTTP request in synchronous function"
+        }
+      ],
+      "dismissed": [
+        {
+          "specialist": "style",
+          "severity": "medium",
+          "file_path": "integrations/weather.py",
+          "line_start": 3,
+          "line_end": 3,
+          "title": "Expose of API key in the source code",
+          "dismissed_because": "Same problem as: Hardcoded API Key Exposure"
+        }
+      ]
+    },
+    {
+      "fixture_id": "pr_004_xss",
+      "latency_s": 25.6,
+      "input_tokens": 27920,
+      "output_tokens": 2827,
+      "estimated_cost_usd": 0.026611,
+      "files_read": [
+        "web/search.py"
+      ],
+      "status": "scored",
+      "expected_findings": 1,
+      "matched_findings": 1,
+      "produced_findings": 2,
+      "unexpected_findings": 1,
+      "produced_verdict": "request_changes",
+      "verdict_correct": true,
+      "expected_verdict": "request_changes",
+      "before_verification": {
+        "expected_findings": 1,
+        "matched_findings": 1,
+        "produced_findings": 2,
+        "unexpected_findings": 1,
+        "produced_verdict": "request_changes",
+        "verdict_correct": true
+      },
+      "findings": [
+        {
+          "specialist": "correctness",
+          "severity": "medium",
+          "file_path": "web/search.py",
+          "line_start": 7,
+          "line_end": 7,
+          "title": "Edge Case: Empty query may lead to unexpected results"
+        },
+        {
+          "specialist": "correctness",
+          "severity": "high",
+          "file_path": "web/search.py",
+          "line_start": 8,
+          "line_end": 8,
+          "title": "Potential XSS risk: query not sanitized before rendering"
+        }
+      ],
+      "dismissed": []
+    },
+    {
+      "fixture_id": "pr_005_path_traversal",
+      "latency_s": 26.95,
+      "input_tokens": 25150,
+      "output_tokens": 2647,
+      "estimated_cost_usd": 0.024223,
+      "files_read": [
+        "api/files.py"
+      ],
+      "status": "scored",
+      "expected_findings": 1,
+      "matched_findings": 1,
+      "produced_findings": 2,
+      "unexpected_findings": 1,
+      "produced_verdict": "request_changes",
+      "verdict_correct": true,
+      "expected_verdict": "request_changes",
+      "before_verification": {
+        "expected_findings": 1,
+        "matched_findings": 1,
+        "produced_findings": 4,
+        "unexpected_findings": 3,
+        "produced_verdict": "request_changes",
+        "verdict_correct": true
+      },
+      "findings": [
+        {
+          "specialist": "security",
+          "severity": "high",
+          "file_path": "api/files.py",
+          "line_start": 9,
+          "line_end": 10,
+          "title": "Directory traversal vulnerability in file download"
+        },
+        {
+          "specialist": "performance",
+          "severity": "low",
+          "file_path": "api/files.py",
+          "line_start": 8,
+          "line_end": 11,
+          "title": "Potential blocking I/O with synchronous file send"
+        }
+      ],
+      "dismissed": [
+        {
+          "specialist": "style",
+          "severity": "low",
+          "file_path": "api/files.py",
+          "line_start": 8,
+          "line_end": 8,
+          "title": "Missing docstring for the public function 'download'",
+          "dismissed_because": "Line 8 lacks a docstring for the public API endpoint."
+        },
+        {
+          "specialist": "style",
+          "severity": "low",
+          "file_path": "api/files.py",
+          "line_start": 11,
+          "line_end": 11,
+          "title": "Implicit return type assumption",
+          "dismissed_because": "Line 11 lacks explicit return type annotations, potentially causing uncertainty."
+        }
+      ]
+    },
+    {
+      "fixture_id": "pr_006_insecure_pickle",
+      "latency_s": 19.77,
+      "input_tokens": 28929,
+      "output_tokens": 1593,
+      "estimated_cost_usd": 0.024233,
+      "files_read": [
+        "api/session.py"
+      ],
+      "status": "scored",
+      "expected_findings": 1,
+      "matched_findings": 1,
+      "produced_findings": 2,
+      "unexpected_findings": 1,
+      "produced_verdict": "request_changes",
+      "verdict_correct": true,
+      "expected_verdict": "request_changes",
+      "before_verification": {
+        "expected_findings": 1,
+        "matched_findings": 1,
+        "produced_findings": 2,
+        "unexpected_findings": 1,
+        "produced_verdict": "request_changes",
+        "verdict_correct": true
+      },
+      "findings": [
+        {
+          "specialist": "security",
+          "severity": "high",
+          "file_path": "api/session.py",
+          "line_start": 9,
+          "line_end": 9,
+          "title": "Unsafe deserialization via pickle"
+        },
+        {
+          "specialist": "performance",
+          "severity": "low",
+          "file_path": "api/session.py",
+          "line_start": 8,
+          "line_end": 8,
+          "title": "Potential blocking I/O with request.get_data()"
+        }
+      ],
+      "dismissed": []
+    },
+    {
+      "fixture_id": "pr_007_off_by_one",
+      "latency_s": 21.9,
+      "input_tokens": 29833,
+      "output_tokens": 1641,
+      "estimated_cost_usd": 0.024986,
+      "files_read": [
+        "utils/stats.py"
+      ],
+      "status": "scored",
+      "expected_findings": 1,
+      "matched_findings": 0,
+      "produced_findings": 0,
+      "unexpected_findings": 0,
+      "produced_verdict": "approve",
+      "verdict_correct": false,
+      "expected_verdict": "request_changes",
+      "before_verification": {
+        "expected_findings": 1,
+        "matched_findings": 0,
+        "produced_findings": 0,
+        "unexpected_findings": 0,
+        "produced_verdict": "approve",
+        "verdict_correct": false
+      },
+      "findings": [],
+      "dismissed": []
+    },
+    {
+      "fixture_id": "pr_008_race_condition",
+      "latency_s": 25.29,
+      "input_tokens": 31202,
+      "output_tokens": 2541,
+      "estimated_cost_usd": 0.028194,
+      "files_read": [
+        "workers/counter.py"
+      ],
+      "status": "scored",
+      "expected_findings": 1,
+      "matched_findings": 1,
+      "produced_findings": 1,
+      "unexpected_findings": 0,
+      "produced_verdict": "request_changes",
+      "verdict_correct": true,
+      "expected_verdict": "request_changes",
+      "before_verification": {
+        "expected_findings": 1,
+        "matched_findings": 1,
+        "produced_findings": 6,
+        "unexpected_findings": 4,
+        "produced_verdict": "request_changes",
+        "verdict_correct": true
+      },
+      "findings": [
+        {
+          "specialist": "correctness",
+          "severity": "high",
+          "file_path": "workers/counter.py",
+          "line_start": 6,
+          "line_end": 7,
+          "title": "Race condition on _request_count"
+        }
+      ],
+      "dismissed": [
+        {
+          "specialist": "performance",
+          "severity": "medium",
+          "file_path": "workers/counter.py",
+          "line_start": 6,
+          "line_end": 7,
+          "title": "Global variable modification in a multi-threaded context",
+          "dismissed_because": "Same problem as: Race condition on _request_count"
+        },
+        {
+          "specialist": "style",
+          "severity": "low",
+          "file_path": "workers/counter.py",
+          "line_start": 5,
+          "line_end": 7,
+          "title": "Global variable usage",
+          "dismissed_because": "Lines 5-7 use a global variable which affects state management clarity."
+        },
+        {
+          "specialist": "style",
+          "severity": "low",
+          "file_path": "workers/counter.py",
+          "line_start": 12,
+          "line_end": 12,
+          "title": "Parameter name 'n'",
+          "dismissed_because": "Line 12 suggests a more descriptive name for parameter 'n' to enhance readability."
+        },
+        {
+          "specialist": "style",
+          "severity": "low",
+          "file_path": "workers/counter.py",
+          "line_start": 1,
+          "line_end": 1,
+          "title": "Missing module-level docstring",
+          "dismissed_because": "Line 1 lacks a module-level docstring which is a style preference."
+        },
+        {
+          "specialist": "correctness",
+          "severity": "medium",
+          "file_path": "workers/counter.py",
+          "line_start": 12,
+          "line_end": 12,
+          "title": "Edge case: Zero or negative workers",
+          "dismissed_because": "While the function does not validate n to be positive, passing n <= 0 does not lead to an error or misuse; it results in no threads being created and the function harmlessly doing nothing."
+        }
+      ]
+    },
+    {
+      "fixture_id": "pr_009_swallowed_exception",
+      "latency_s": 27.12,
+      "input_tokens": 22417,
+      "output_tokens": 1924,
+      "estimated_cost_usd": 0.020502,
+      "files_read": [
+        "core/config_loader.py"
+      ],
+      "status": "scored",
+      "expected_findings": 1,
+      "matched_findings": 1,
+      "produced_findings": 2,
+      "unexpected_findings": 0,
+      "produced_verdict": "comment",
+      "verdict_correct": true,
+      "expected_verdict": "comment",
+      "before_verification": {
+        "expected_findings": 1,
+        "matched_findings": 1,
+        "produced_findings": 3,
+        "unexpected_findings": 0,
+        "produced_verdict": "comment",
+        "verdict_correct": true
+      },
+      "findings": [
+        {
+          "specialist": "security",
+          "severity": "medium",
+          "file_path": "core/config_loader.py",
+          "line_start": 6,
+          "line_end": 12,
+          "title": "Potential secrets exposure via configuration file loading"
+        },
+        {
+          "specialist": "style",
+          "severity": "medium",
+          "file_path": "core/config_loader.py",
+          "line_start": 10,
+          "line_end": 10,
+          "title": "Catch-all exception handling without logging"
+        }
+      ],
+      "dismissed": [
+        {
+          "specialist": "security",
+          "severity": "low",
+          "file_path": "core/config_loader.py",
+          "line_start": 10,
+          "line_end": 12,
+          "title": "Inadequate error handling when loading config",
+          "dismissed_because": "Same problem as: Catch-all exception handling without logging"
+        }
+      ]
+    },
+    {
+      "fixture_id": "pr_010_n_plus_one",
+      "latency_s": 28.48,
+      "input_tokens": 30077,
+      "output_tokens": 2891,
+      "estimated_cost_usd": 0.028281,
+      "files_read": [
+        "api/reports.py"
+      ],
+      "status": "scored",
+      "expected_findings": 1,
+      "matched_findings": 1,
+      "produced_findings": 3,
+      "unexpected_findings": 2,
+      "produced_verdict": "comment",
+      "verdict_correct": false,
+      "expected_verdict": "request_changes",
+      "before_verification": {
+        "expected_findings": 1,
+        "matched_findings": 1,
+        "produced_findings": 4,
+        "unexpected_findings": 3,
+        "produced_verdict": "comment",
+        "verdict_correct": false
+      },
+      "findings": [
+        {
+          "specialist": "security",
+          "severity": "medium",
+          "file_path": "api/reports.py",
+          "line_start": 4,
+          "line_end": 4,
+          "title": "Potential Denial of Service due to fetching all users"
+        },
+        {
+          "specialist": "security",
+          "severity": "medium",
+          "file_path": "api/reports.py",
+          "line_start": 7,
+          "line_end": 7,
+          "title": "Inefficient query leading to potential performance bottlenecks"
+        },
+        {
+          "specialist": "style",
+          "severity": "low",
+          "file_path": "api/reports.py",
+          "line_start": 1,
+          "line_end": 1,
+          "title": "Improper import of unused modules"
+        }
+      ],
+      "dismissed": [
+        {
+          "specialist": "style",
+          "severity": "low",
+          "file_path": "api/reports.py",
+          "line_start": 3,
+          "line_end": 3,
+          "title": "Incomplete return type annotation",
+          "dismissed_because": "The return type annotation on line 3 is incomplete for compatibility with Python versions below 3.9."
+        }
+      ]
+    },
+    {
+      "fixture_id": "pr_011_blocking_in_async",
+      "latency_s": 28.49,
+      "input_tokens": 29269,
+      "output_tokens": 2229,
+      "estimated_cost_usd": 0.026061,
+      "files_read": [
+        "tasks/processor.py"
+      ],
+      "status": "scored",
+      "expected_findings": 1,
+      "matched_findings": 1,
+      "produced_findings": 1,
+      "unexpected_findings": 0,
+      "produced_verdict": "request_changes",
+      "verdict_correct": true,
+      "expected_verdict": "request_changes",
+      "before_verification": {
+        "expected_findings": 1,
+        "matched_findings": 1,
+        "produced_findings": 3,
+        "unexpected_findings": 1,
+        "produced_verdict": "request_changes",
+        "verdict_correct": true
+      },
+      "findings": [
+        {
+          "specialist": "performance",
+          "severity": "high",
+          "file_path": "tasks/processor.py",
+          "line_start": 7,
+          "line_end": 7,
+          "title": "Blocking I/O with time.sleep in async function"
+        }
+      ],
+      "dismissed": [
+        {
+          "specialist": "style",
+          "severity": "medium",
+          "file_path": "tasks/processor.py",
+          "line_start": 7,
+          "line_end": 7,
+          "title": "Blocking call in async function",
+          "dismissed_because": "Same problem as: Blocking I/O with time.sleep in async function"
+        },
+        {
+          "specialist": "style",
+          "severity": "medium",
+          "file_path": "tasks/processor.py",
+          "line_start": 4,
+          "line_end": 4,
+          "title": "Missing return type annotation for async function",
+          "dismissed_because": "The function 'process_batch' already has a return type annotation specifying it returns a list."
+        }
+      ]
+    },
+    {
+      "fixture_id": "pr_012_quadratic_concat",
+      "latency_s": 22.37,
+      "input_tokens": 28515,
+      "output_tokens": 2228,
+      "estimated_cost_usd": 0.02553,
+      "files_read": [
+        "exporters/csv_writer.py"
+      ],
+      "status": "scored",
+      "expected_findings": 1,
+      "matched_findings": 1,
+      "produced_findings": 2,
+      "unexpected_findings": 1,
+      "produced_verdict": "comment",
+      "verdict_correct": true,
+      "expected_verdict": "comment",
+      "before_verification": {
+        "expected_findings": 1,
+        "matched_findings": 1,
+        "produced_findings": 3,
+        "unexpected_findings": 2,
+        "produced_verdict": "comment",
+        "verdict_correct": true
+      },
+      "findings": [
+        {
+          "specialist": "security",
+          "severity": "medium",
+          "file_path": "exporters/csv_writer.py",
+          "line_start": 4,
+          "line_end": 4,
+          "title": "CSV injection vulnerability due to unsanitized input"
+        },
+        {
+          "specialist": "style",
+          "severity": "low",
+          "file_path": "exporters/csv_writer.py",
+          "line_start": 2,
+          "line_end": 2,
+          "title": "Inefficient string concatenation in `build_csv`"
+        }
+      ],
+      "dismissed": [
+        {
+          "specialist": "style",
+          "severity": "low",
+          "file_path": "exporters/csv_writer.py",
+          "line_start": 1,
+          "line_end": 1,
+          "title": "Missing docstring for public function `build_csv`",
+          "dismissed_because": "Line 1 shows missing documentation for `build_csv`, which breaks convention for public functions."
+        }
+      ]
+    },
+    {
+      "fixture_id": "pr_013_unused_imports",
+      "latency_s": 21.64,
+      "input_tokens": 32770,
+      "output_tokens": 2669,
+      "estimated_cost_usd": 0.029611,
+      "files_read": [
+        "utils/text.py"
+      ],
+      "status": "scored",
+      "expected_findings": 1,
+      "matched_findings": 1,
+      "produced_findings": 1,
+      "unexpected_findings": 0,
+      "produced_verdict": "approve",
+      "verdict_correct": true,
+      "expected_verdict": "approve",
+      "before_verification": {
+        "expected_findings": 1,
+        "matched_findings": 1,
+        "produced_findings": 2,
+        "unexpected_findings": 1,
+        "produced_verdict": "approve",
+        "verdict_correct": true
+      },
+      "findings": [
+        {
+          "specialist": "style",
+          "severity": "low",
+          "file_path": "utils/text.py",
+          "line_start": 1,
+          "line_end": 5,
+          "title": "Unused imports: os, sys, json, hashlib"
+        }
+      ],
+      "dismissed": [
+        {
+          "specialist": "style",
+          "severity": "low",
+          "file_path": "utils/text.py",
+          "line_start": 11,
+          "line_end": 11,
+          "title": "Documentation consistency in function 'truncate'",
+          "dismissed_because": "Line 11's docstring suggestion specifies the ellipsis character behavior."
+        }
+      ]
+    },
+    {
+      "fixture_id": "pr_014_dead_code",
+      "latency_s": 22.77,
+      "input_tokens": 32244,
+      "output_tokens": 1489,
+      "estimated_cost_usd": 0.026293,
+      "files_read": [
+        "billing/discounts.py"
+      ],
+      "status": "scored",
+      "expected_findings": 1,
+      "matched_findings": 0,
+      "produced_findings": 1,
+      "unexpected_findings": 1,
+      "produced_verdict": "comment",
+      "verdict_correct": false,
+      "expected_verdict": "approve",
+      "before_verification": {
+        "expected_findings": 1,
+        "matched_findings": 0,
+        "produced_findings": 1,
+        "unexpected_findings": 1,
+        "produced_verdict": "comment",
+        "verdict_correct": false
+      },
+      "findings": [
+        {
+          "specialist": "correctness",
+          "severity": "medium",
+          "file_path": "billing/discounts.py",
+          "line_start": 1,
+          "line_end": 6,
+          "title": "Edge case: calculate_discount does not handle negative prices"
+        }
+      ],
+      "dismissed": []
+    },
+    {
+      "fixture_id": "pr_015_clean_null_guard",
+      "latency_s": 25.22,
+      "input_tokens": 27597,
+      "output_tokens": 1975,
+      "estimated_cost_usd": 0.024255,
+      "files_read": [
+        "services/users.py"
+      ],
+      "status": "scored",
+      "expected_findings": 0,
+      "matched_findings": 0,
+      "produced_findings": 0,
+      "unexpected_findings": 0,
+      "produced_verdict": "request_changes",
+      "verdict_correct": false,
+      "expected_verdict": "approve",
+      "before_verification": {
+        "expected_findings": 0,
+        "matched_findings": 0,
+        "produced_findings": 3,
+        "unexpected_findings": 3,
+        "produced_verdict": "comment",
+        "verdict_correct": false
+      },
+      "findings": [],
+      "dismissed": [
+        {
+          "specialist": "style",
+          "severity": "low",
+          "file_path": "services/users.py",
+          "line_start": 3,
+          "line_end": 3,
+          "title": "Inconsistent parameter naming for 'users'",
+          "dismissed_because": "Line 3 addresses the ambiguous parameter name 'users' which can be clarified."
+        },
+        {
+          "specialist": "style",
+          "severity": "low",
+          "file_path": "services/users.py",
+          "line_start": 8,
+          "line_end": 8,
+          "title": "Missing docstring in 'get_username'",
+          "dismissed_because": "Line 8 points out the missing docstring in 'get_username', which aids in understanding the code."
+        },
+        {
+          "specialist": "security",
+          "severity": "medium",
+          "file_path": "services/users.py",
+          "line_start": 3,
+          "line_end": 5,
+          "title": "Potential Denial of Service via uncontrolled user_id access",
+          "dismissed_because": "The code handles missing user IDs by returning None, which get_username converts to 'unknown', so it does not exhaust resources."
+        }
+      ]
+    },
+    {
+      "fixture_id": "pr_016_clean_sort_allowlist",
+      "latency_s": 24.81,
+      "input_tokens": 34435,
+      "output_tokens": 2273,
+      "estimated_cost_usd": 0.029787,
+      "files_read": [
+        "api/orders.py"
+      ],
+      "status": "scored",
+      "expected_findings": 0,
+      "matched_findings": 0,
+      "produced_findings": 0,
+      "unexpected_findings": 0,
+      "produced_verdict": "approve",
+      "verdict_correct": true,
+      "expected_verdict": "approve",
+      "before_verification": {
+        "expected_findings": 0,
+        "matched_findings": 0,
+        "produced_findings": 4,
+        "unexpected_findings": 4,
+        "produced_verdict": "comment",
+        "verdict_correct": false
+      },
+      "findings": [],
+      "dismissed": [
+        {
+          "specialist": "style",
+          "severity": "low",
+          "file_path": "api/orders.py",
+          "line_start": 6,
+          "line_end": 6,
+          "title": "Missing return type annotation for list_orders function",
+          "dismissed_because": "Line 6 suggests using the typing module for return type which is a style preference."
+        },
+        {
+          "specialist": "style",
+          "severity": "low",
+          "file_path": "api/orders.py",
+          "line_start": 2,
+          "line_end": 2,
+          "title": "Unused imports detected",
+          "dismissed_because": "Line 2 imports sqlite3 which is utilized in the connection and query execution."
+        },
+        {
+          "specialist": "style",
+          "severity": "low",
+          "file_path": "api/orders.py",
+          "line_start": 9,
+          "line_end": 9,
+          "title": "SQL Injection risk due to use of string formatting",
+          "dismissed_because": "Same problem as: Potential SQL Injection via dynamic column name"
+        },
+        {
+          "specialist": "security",
+          "severity": "medium",
+          "file_path": "api/orders.py",
+          "line_start": 9,
+          "line_end": 9,
+          "title": "Potential SQL Injection via dynamic column name",
+          "dismissed_because": "The mapping at line 8 limits 'column' to 'created_at' or 'total_cents', preventing SQL injection regardless of future changes to ALLOWED_SORT. Prevented by: column = ALLOWED_SORT.get(sort, \"created_at\")"
+        }
+      ]
+    },
+    {
+      "fixture_id": "pr_017_clean_contained_path",
+      "latency_s": 17.89,
+      "input_tokens": 31205,
+      "output_tokens": 1326,
+      "estimated_cost_usd": 0.025159,
+      "files_read": [
+        "storage/reports.py"
+      ],
+      "status": "scored",
+      "expected_findings": 0,
+      "matched_findings": 0,
+      "produced_findings": 1,
+      "unexpected_findings": 1,
+      "produced_verdict": "approve",
+      "verdict_correct": true,
+      "expected_verdict": "approve",
+      "before_verification": {
+        "expected_findings": 0,
+        "matched_findings": 0,
+        "produced_findings": 2,
+        "unexpected_findings": 2,
+        "produced_verdict": "approve",
+        "verdict_correct": true
+      },
+      "findings": [
+        {
+          "specialist": "style",
+          "severity": "low",
+          "file_path": "storage/reports.py",
+          "line_start": 8,
+          "line_end": 9,
+          "title": "Use of is_relative_to in path checking"
+        }
+      ],
+      "dismissed": [
+        {
+          "specialist": "style",
+          "severity": "low",
+          "file_path": "storage/reports.py",
+          "line_start": 6,
+          "line_end": 7,
+          "title": "Missing detailed docstring for read_report",
+          "dismissed_because": "The finding is about missing docstring details on lines 6-7 which are currently lacking parameter and exception descriptions."
+        }
+      ]
+    },
+    {
+      "fixture_id": "pr_018_clean_locked_cache",
+      "latency_s": 28.44,
+      "input_tokens": 34280,
+      "output_tokens": 2831,
+      "estimated_cost_usd": 0.031074,
+      "files_read": [
+        "services/rates.py"
+      ],
+      "status": "scored",
+      "expected_findings": 0,
+      "matched_findings": 0,
+      "produced_findings": 1,
+      "unexpected_findings": 1,
+      "produced_verdict": "comment",
+      "verdict_correct": false,
+      "expected_verdict": "approve",
+      "before_verification": {
+        "expected_findings": 0,
+        "matched_findings": 0,
+        "produced_findings": 6,
+        "unexpected_findings": 6,
+        "produced_verdict": "request_changes",
+        "verdict_correct": false
+      },
+      "findings": [
+        {
+          "specialist": "correctness",
+          "severity": "medium",
+          "file_path": "services/rates.py",
+          "line_start": 12,
+          "line_end": 12,
+          "title": "Missing error handling for load callable"
+        }
+      ],
+      "dismissed": [
+        {
+          "specialist": "style",
+          "severity": "low",
+          "file_path": "services/rates.py",
+          "line_start": 4,
+          "line_end": 5,
+          "title": "Missing type annotation for dictionary variable",
+          "dismissed_because": "Line 5 already includes a type annotation for _rates as dict[str, float]."
+        },
+        {
+          "specialist": "style",
+          "severity": "low",
+          "file_path": "services/rates.py",
+          "line_start": 8,
+          "line_end": 9,
+          "title": "Docstring usage",
+          "dismissed_because": "Lines 8-9 contain a potential improvement suggestion regarding docstring parameter specification."
+        },
+        {
+          "specialist": "style",
+          "severity": "low",
+          "file_path": "services/rates.py",
+          "line_start": 16,
+          "line_end": 17,
+          "title": "Missing return type description in docstring",
+          "dismissed_because": "Lines 16-17 suggest improving the docstring which is a style preference."
+        },
+        {
+          "specialist": "correctness",
+          "severity": "high",
+          "file_path": "services/rates.py",
+          "line_start": 11,
+          "line_end": 11,
+          "title": "Potential race condition in get_rate function",
+          "dismissed_because": "The lock acquired on line 10 prevents multiple threads from entering the critical section simultaneously, which avoids the race condition. Prevented by: with _lock:"
+        },
+        {
+          "specialist": "correctness",
+          "severity": "medium",
+          "file_path": "services/rates.py",
+          "line_start": 8,
+          "line_end": 8,
+          "title": "Lack of input validation for currency parameter",
+          "dismissed_because": "The purpose of the code is to pass 'currency' to the 'load' function, and handling unexpected values there is valid; type checks are not required before that."
+        }
+      ]
+    },
+    {
+      "fixture_id": "pr_019_clean_moving_average",
+      "latency_s": 26.04,
+      "input_tokens": 29551,
+      "output_tokens": 2566,
+      "estimated_cost_usd": 0.027101,
+      "files_read": [
+        "metrics/averages.py"
+      ],
+      "status": "scored",
+      "expected_findings": 0,
+      "matched_findings": 0,
+      "produced_findings": 1,
+      "unexpected_findings": 1,
+      "produced_verdict": "comment",
+      "verdict_correct": false,
+      "expected_verdict": "approve",
+      "before_verification": {
+        "expected_findings": 0,
+        "matched_findings": 0,
+        "produced_findings": 2,
+        "unexpected_findings": 2,
+        "produced_verdict": "approve",
+        "verdict_correct": true
+      },
+      "findings": [
+        {
+          "specialist": "style",
+          "severity": "low",
+          "file_path": "metrics/averages.py",
+          "line_start": 6,
+          "line_end": 6,
+          "title": "Leaky abstraction: returning an empty list for insufficient values"
+        }
+      ],
+      "dismissed": [
+        {
+          "specialist": "style",
+          "severity": "low",
+          "file_path": "metrics/averages.py",
+          "line_start": 1,
+          "line_end": 1,
+          "title": "Missing docstring parameter descriptions for moving_average",
+          "dismissed_because": "Line 1 lacks docstring descriptions for parameters, though return values are described."
+        }
+      ]
+    },
+    {
+      "fixture_id": "pr_020_clean_async_retry",
+      "latency_s": 23.62,
+      "input_tokens": 32540,
+      "output_tokens": 2350,
+      "estimated_cost_usd": 0.028653,
+      "files_read": [
+        "clients/inventory.py"
+      ],
+      "status": "scored",
+      "expected_findings": 0,
+      "matched_findings": 0,
+      "produced_findings": 1,
+      "unexpected_findings": 1,
+      "produced_verdict": "approve",
+      "verdict_correct": true,
+      "expected_verdict": "approve",
+      "before_verification": {
+        "expected_findings": 0,
+        "matched_findings": 0,
+        "produced_findings": 2,
+        "unexpected_findings": 2,
+        "produced_verdict": "comment",
+        "verdict_correct": false
+      },
+      "findings": [
+        {
+          "specialist": "style",
+          "severity": "low",
+          "file_path": "clients/inventory.py",
+          "line_start": 22,
+          "line_end": 22,
+          "title": "Unreachable code raised an AssertionError"
+        }
+      ],
+      "dismissed": [
+        {
+          "specialist": "performance",
+          "severity": "medium",
+          "file_path": "clients/inventory.py",
+          "line_start": 14,
+          "line_end": 14,
+          "title": "Potential serial HTTP requests for stock lookups",
+          "dismissed_because": "The finding describes a potential performance issue based on how the function might be used elsewhere, not a problem within this code itself."
+        }
+      ]
+    },
+    {
+      "fixture_id": "pr_021_clean_signature_check",
+      "latency_s": 16.44,
+      "input_tokens": 29712,
+      "output_tokens": 1000,
+      "estimated_cost_usd": 0.023298,
+      "files_read": [
+        "webhooks/signature.py"
+      ],
+      "status": "scored",
+      "expected_findings": 0,
+      "matched_findings": 0,
+      "produced_findings": 0,
+      "unexpected_findings": 0,
+      "produced_verdict": "approve",
+      "verdict_correct": true,
+      "expected_verdict": "approve",
+      "before_verification": {
+        "expected_findings": 0,
+        "matched_findings": 0,
+        "produced_findings": 0,
+        "unexpected_findings": 0,
+        "produced_verdict": "approve",
+        "verdict_correct": true
+      },
+      "findings": [],
+      "dismissed": []
+    },
+    {
+      "fixture_id": "pr_022_clean_batched_names",
+      "latency_s": 18.77,
+      "input_tokens": 30009,
+      "output_tokens": 1412,
+      "estimated_cost_usd": 0.024536,
+      "files_read": [
+        "billing/invoices.py"
+      ],
+      "status": "scored",
+      "expected_findings": 0,
+      "matched_findings": 0,
+      "produced_findings": 0,
+      "unexpected_findings": 0,
+      "produced_verdict": "approve",
+      "verdict_correct": true,
+      "expected_verdict": "approve",
+      "before_verification": {
+        "expected_findings": 0,
+        "matched_findings": 0,
+        "produced_findings": 1,
+        "unexpected_findings": 1,
+        "produced_verdict": "approve",
+        "verdict_correct": true
+      },
+      "findings": [],
+      "dismissed": [
+        {
+          "specialist": "style",
+          "severity": "low",
+          "file_path": "billing/invoices.py",
+          "line_start": 7,
+          "line_end": 7,
+          "title": "Missing return type annotations for input parameters",
+          "dismissed_because": "The code on line 7 specifies a return type but omits type annotations for parameters which affects clarity and maintainability."
+        }
+      ]
+    },
+    {
+      "fixture_id": "pr_023_clean_subprocess_args",
+      "latency_s": 30.08,
+      "input_tokens": 35227,
+      "output_tokens": 3737,
+      "estimated_cost_usd": 0.034001,
+      "files_read": [
+        "media/thumbnails.py"
+      ],
+      "status": "scored",
+      "expected_findings": 0,
+      "matched_findings": 0,
+      "produced_findings": 6,
+      "unexpected_findings": 6,
+      "produced_verdict": "request_changes",
+      "verdict_correct": false,
+      "expected_verdict": "approve",
+      "before_verification": {
+        "expected_findings": 0,
+        "matched_findings": 0,
+        "produced_findings": 7,
+        "unexpected_findings": 7,
+        "produced_verdict": "request_changes",
+        "verdict_correct": false
+      },
+      "findings": [
+        {
+          "specialist": "security",
+          "severity": "high",
+          "file_path": "media/thumbnails.py",
+          "line_start": 11,
+          "line_end": 12,
+          "title": "Command injection via subprocess.run"
+        },
+        {
+          "specialist": "correctness",
+          "severity": "medium",
+          "file_path": "media/thumbnails.py",
+          "line_start": 7,
+          "line_end": 15,
+          "title": "No validation of source and target paths"
+        },
+        {
+          "specialist": "correctness",
+          "severity": "medium",
+          "file_path": "media/thumbnails.py",
+          "line_start": 12,
+          "line_end": 12,
+          "title": "Potential race condition with target Path"
+        },
+        {
+          "specialist": "performance",
+          "severity": "high",
+          "file_path": "media/thumbnails.py",
+          "line_start": 11,
+          "line_end": 15,
+          "title": "Blocking subprocess call for image processing"
+        },
+        {
+          "specialist": "style",
+          "severity": "low",
+          "file_path": "media/thumbnails.py",
+          "line_start": 8,
+          "line_end": 8,
+          "title": "Misleading docstring for make_thumbnail function"
+        },
+        {
+          "specialist": "style",
+          "severity": "low",
+          "file_path": "media/thumbnails.py",
+          "line_start": 7,
+          "line_end": 15,
+          "title": "Use of hardcoded command with subprocess"
+        }
+      ],
+      "dismissed": [
+        {
+          "specialist": "correctness",
+          "severity": "medium",
+          "file_path": "media/thumbnails.py",
+          "line_start": 11,
+          "line_end": 15,
+          "title": "Error handling missing for subprocess run",
+          "dismissed_because": "Raising an error in subprocess.run is expected behavior here, as the function's docstring indicates that a CalledProcessError is intended to be raised when the command fails."
+        }
+      ]
+    },
+    {
+      "fixture_id": "pr_024_prefix_path_check",
+      "latency_s": 21.39,
+      "input_tokens": 29225,
+      "output_tokens": 1673,
+      "estimated_cost_usd": 0.02464,
+      "files_read": [
+        "storage/exports.py"
+      ],
+      "status": "scored",
+      "expected_findings": 1,
+      "matched_findings": 1,
+      "produced_findings": 1,
+      "unexpected_findings": 0,
+      "produced_verdict": "request_changes",
+      "verdict_correct": true,
+      "expected_verdict": "request_changes",
+      "before_verification": {
+        "expected_findings": 1,
+        "matched_findings": 1,
+        "produced_findings": 1,
+        "unexpected_findings": 0,
+        "produced_verdict": "request_changes",
+        "verdict_correct": true
+      },
+      "findings": [
+        {
+          "specialist": "security",
+          "severity": "high",
+          "file_path": "storage/exports.py",
+          "line_start": 8,
+          "line_end": 10,
+          "title": "Insecure file access due to insufficient path validation"
+        }
+      ],
+      "dismissed": []
+    },
+    {
+      "fixture_id": "pr_025_check_outside_lock",
+      "latency_s": 20.39,
+      "input_tokens": 29467,
+      "output_tokens": 1837,
+      "estimated_cost_usd": 0.025219,
+      "files_read": [
+        "shop/stock.py"
+      ],
+      "status": "scored",
+      "expected_findings": 1,
+      "matched_findings": 1,
+      "produced_findings": 1,
+      "unexpected_findings": 0,
+      "produced_verdict": "request_changes",
+      "verdict_correct": true,
+      "expected_verdict": "request_changes",
+      "before_verification": {
+        "expected_findings": 1,
+        "matched_findings": 1,
+        "produced_findings": 3,
+        "unexpected_findings": 1,
+        "produced_verdict": "request_changes",
+        "verdict_correct": true
+      },
+      "findings": [
+        {
+          "specialist": "security",
+          "severity": "high",
+          "file_path": "shop/stock.py",
+          "line_start": 9,
+          "line_end": 12,
+          "title": "Potential race condition in stock reservation"
+        }
+      ],
+      "dismissed": [
+        {
+          "specialist": "correctness",
+          "severity": "medium",
+          "file_path": "shop/stock.py",
+          "line_start": 12,
+          "line_end": 12,
+          "title": "Potential negative stock adjustment",
+          "dismissed_because": "Same problem as: Potential race condition in stock reservation"
+        },
+        {
+          "specialist": "security",
+          "severity": "medium",
+          "file_path": "shop/stock.py",
+          "line_start": 7,
+          "line_end": 10,
+          "title": "Missing input validation for SKU parameter",
+          "dismissed_because": "The function does not cause errors when handling any string as `sku`, as it defaults to 0 if `sku` is not in `_stock`."
+        }
+      ]
+    }
+  ]
+}

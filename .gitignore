@@ -60,6 +60,7 @@ supabase/.temp/
 
 # Evaluation output other than the published results
 evals/results-*.json
+evals/results.json
 
 # Misc
 *.swp

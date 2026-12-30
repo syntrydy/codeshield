@@ -16,6 +16,7 @@ from langchain_core.outputs import ChatGeneration, ChatResult
 from app.graph.tools import get_diff, get_file_content, set_github_context
 from evals import run
 from evals.github_stub import GitHubStub
+from evals.rescore import rescore
 from evals.scoring import finding_matches, incomplete_reason, line_overlap, score, summarize
 
 FIXTURES = run.load_fixtures()
@@ -260,3 +261,33 @@ def test_fixture_labels_are_consistent(fixture: dict[str, Any]) -> None:
     assert fixture["expected_verdict"] == verdict
     comments = re.findall(r"#.*", "\n".join(line for lines in files.values() for line in lines))
     assert not [c for c in comments if re.search(r"bug|vulnerab|insecure|unsafe|n\+1", c, re.I)]
+
+
+# ── Published results ────────────────────────────────────────────────────────
+
+def test_the_readme_matches_the_saved_reports() -> None:
+    folder = run.ROOT / "evals" / "reports" / "2026-12-30-verifier"
+    rows = rescore([json.loads(p.read_text()) for p in sorted(folder.glob("*.json"))])
+    after = summarize(rows)
+    before = after["before_verification"]
+    clean, reviews = after["clean_examples"], after["scored"]
+
+    def blocked(source: list[dict[str, Any]]) -> int:
+        return sum(r["produced_verdict"] == "request_changes" and not r["expected_findings"] for r in source)
+
+    def let_through(source: list[dict[str, Any]]) -> int:
+        return sum(r["produced_verdict"] == "approve" and not r["verdict_correct"] for r in source)
+
+    first = [r["before_verification"] for r in rows]
+    readme = (run.ROOT / "README.md").read_text()
+    for line in (
+        f"| Findings that match no label | {before['unexpected_findings']} | {after['unexpected_findings']} |",
+        f"| Known issues shown to the reader | {before['matched_findings']} of {after['expected_findings']} "
+        f"| {after['matched_or_flagged']} of {after['expected_findings']} |",
+        f"| Correct verdicts | {before['correct_verdicts']} of {reviews} | {after['correct_verdicts']} of {reviews} |",
+        f"| Correct code not approved | {before['clean_examples_not_approved']} of {clean} "
+        f"| {after['clean_examples_not_approved']} of {clean} |",
+        f"| Correct code blocked | {blocked(first)} of {clean} | {blocked(rows)} of {clean} |",
+        f"| Flawed changes approved | {let_through(first)} | {let_through(rows)} |",
+    ):
+        assert line in readme

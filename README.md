@@ -8,13 +8,13 @@ A GitHub App receives a pull request, a planner decides which specialists should
 
 ## Status
 
-Independent project, built in April 2026. The code is public. In its latest evaluation it found 10 of 14 known issues but also blocked a correct change, so treat it as an experiment. I haven't confirmed that a hosted version is running.
+Independent project, built in April 2026. The code is public. In its latest evaluation it left about half of the correct examples unapproved and approved some flawed ones, so treat it as an experiment. I haven't confirmed that a hosted version is running.
 
 | Area | State at this revision |
 |---|---|
 | Webhook, planner, specialists, Check Runs, dashboard | Implemented |
-| Backend tests | 158 pass without real credentials |
-| Evaluation | 15 of 15 examples scored, 10 of 14 known issues found, 9 of 15 verdicts correct. See [Results](#results) |
+| Backend tests | 269 pass without real credentials |
+| Evaluation | 75 of 75 reviews scored, 40 of 48 known issues shown, 47 of 75 verdicts correct. See [Results](#results) |
 
 ## The problem
 
@@ -116,7 +116,7 @@ make web-lint web-build       # dashboard
 
 ## Evaluation
 
-The [dataset](evals/README.md) has 15 labeled examples. Fourteen contain one known issue and one is clean. The runner sends each example through the real graph and tools, then scores the findings and the verdict.
+The [dataset](evals/README.md) has 25 labeled examples. Sixteen contain one known issue and nine are correct code. The runner sends each example through the real graph and tools, then scores the findings and the verdict.
 
 ```bash
 make eval         # the first 3 examples
@@ -129,27 +129,28 @@ A review that didn't fully run is reported as incomplete and fails the run. It n
 
 ### Results
 
-Two runs on 30 December 2026, with GPT-4o and GPT-4o mini. Between them, I gave the specialists line numbers and a working diff tool. Prompts, labels and scoring stayed the same. The [latest report](evals/results.json) and the [first report](https://github.com/syntrydy/codeshield/blob/02ecc4a9dad06f6367c6dd1fcfba89e5e17f46dc/evals/results.json) list every finding.
+Three runs on 30 December 2026, 75 reviews in total, with GPT-4o and GPT-4o mini. Each review is scored before and after the verifier, on the same model answers.
 
-| | First run | With line numbers and diffs |
+| | Without the verifier | With it |
 |---|---|---|
-| Reviews completed | 15 of 15 | 15 of 15 |
-| Known issues found | 5 of 14 (36%) | 10 of 14 (71%) |
-| Correct verdicts | 11 of 15 (73%) | 9 of 15 (60%) |
-| Findings that match no label | 25 of 31 | 33 of 49 |
-| Findings on the clean example | 0 | 5 |
-| Median time per review | 20 seconds | 21 seconds |
-| Estimated cost of the run | $0.36 | $0.37 |
+| Findings that match no label | 174 | 76 |
+| Known issues shown to the reader | 40 of 48 | 40 of 48 |
+| Correct verdicts | 47 of 75 | 47 of 75 |
+| Correct code not approved | 17 of 27 | 14 of 27 |
+| Correct code blocked | 8 of 27 | 3 of 27 |
+| Flawed changes approved | 5 | 5 |
 
-**CodeShield is not reliable enough to approve or block a change on its own.** It now finds more, and it also raises more false alarms. In the latest run it asked for changes on the one correct example, reporting a null dereference that the code already guards against. It also approved an off-by-one error and a race condition.
+All 75 reviews completed. The median review took about 25 seconds, and the three runs cost an estimated $2.03.
 
-Comparing each finding with its label shows:
+**CodeShield is not reliable enough to approve or block a change on its own.** The verifier removes more than half of the noise, but it missed a target set before the runs: at most 9 of the 27 reviews of correct code left unapproved. The result was 14.
 
-- Two of the ten matches are luck, in the N+1 query and string concatenation examples. A finding about another problem pointed at the right lines. That leaves eight real matches, against four in the first run.
-- Right issue, wrong position is now rare. It happened in five examples in the first run. In the latest, one finding had the right line and too low a severity.
-- Answers change between runs. The race condition was found in the first run and missed in the second.
+- **It can be fooled.** One example checks a path by comparing text, which lets a neighbouring folder through. The verifier accepted that check in two of three runs. It also dismissed one report of a stock race condition. That is why a dismissed high or critical finding stays in the summary and prevents approval. Two of the 40 known issues are shown only that way.
+- **It does worse on new examples.** Five examples were written just before these runs. On those, 6 of 15 verdicts were correct, against 9 without the verifier. The other 20 had been seen while the verifier was being built, so their results are flattering.
+- **Verdicts were recalculated.** The runs used [an earlier commit](https://github.com/syntrydy/codeshield/commit/9d4a9d57034feb37a68bfd71230257965013c63b). The verdict rules changed afterwards, and [`rescore.py`](evals/rescore.py) applied the current ones to the [three saved reports](evals/reports/2026-12-30-verifier/). No model was called again.
 
-These are 15 short examples and one run per version. Part of the difference may be chance, and the figures don't predict results on real pull requests. An earlier results file was invalid, and [the evaluation notes](evals/README.md#earlier-results) explain why.
+These are 25 short examples, and a match is about position, not meaning. The figures don't predict results on real pull requests.
+
+**Earlier the same day**, on the first 15 examples and before the verifier existed, giving the specialists line numbers and a working diff tool raised the known issues found from [5 of 14](https://github.com/syntrydy/codeshield/blob/02ecc4a9dad06f6367c6dd1fcfba89e5e17f46dc/evals/results.json) to [10 of 14](https://github.com/syntrydy/codeshield/blob/b052c5d74ad2fb7526a7953935e256cf0ba2e02e/evals/results.json). Correct verdicts fell from 11 to 9 of 15. An older results file was invalid, and [the evaluation notes](evals/README.md#earlier-results) explain why.
 
 ## CI and infrastructure
 
@@ -173,8 +174,8 @@ Applying this creates billable AWS resources, and the nightly evaluation calls t
 
 ## What I would do next
 
-1. Reduce false alarms, starting with findings that the surrounding code already handles.
-2. Repeat each run to measure how much results vary.
+1. Measure on examples taken from real pull requests, kept apart from those used for development.
+2. Try a stronger model for the verifier, which can be fooled by an incomplete protection.
 3. Report failed and skipped specialists separately from clean ones.
 4. Compare four specialists with a single reviewer at equal cost.
 
@@ -191,6 +192,7 @@ api/            Python backend (FastAPI + LangGraph)
   tests/
 evals/          Evaluation runner, scoring and simulated GitHub
   dataset/      Labeled examples in YAML
+  reports/      Saved results
 infra/          Terraform (root config + modules)
 buildspec/      CodeBuild steps
 scripts/        Operational scripts (register-app.sh)
